@@ -1,0 +1,131 @@
+import { validateTelegramInitData } from '../lib/telegram-auth.js';
+import { supabaseAdmin } from '../lib/supabase-admin.js';
+
+const SIZE = 64, MAX_BYTES = 2 * 1024 * 1024;
+const attempts = new Map();
+const references = new WeakMap();
+const now = () => Date.now();
+async function readBytes(response, max) {
+  if (!response.ok || !response.body || Number(response.headers.get('Content-Length') || 0) > max) throw Error('Image unavailable');
+  const reader = response.body.getReader(), chunks = []; let length = 0;
+  try {
+    for (;;) { const {done,value} = await reader.read(); if (done) break; length += value.length; if (length > max) throw Error('Image too large'); chunks.push(value); }
+  } finally { await reader.cancel().catch(()=>{}); }
+  const bytes = new Uint8Array(length); let offset=0;
+  for (const chunk of chunks) { bytes.set(chunk,offset); offset+=chunk.length; }
+  return bytes;
+}
+function paeth(a,b,c) { const p=a+b-c, x=Math.abs(p-a), y=Math.abs(p-b), z=Math.abs(p-c); return x<=y && x<=z?a:y<=z?b:c; }
+// Decode only the small, non-interlaced, 8-bit PNG produced by the trusted Images binding.
+export async function decodePNG(bytes) {
+  const d = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if (bytes.length<33 || d.getUint32(0)!==0x89504e47 || d.getUint32(4)!==0x0d0a1a0a) throw Error('Unsupported PNG');
+  let w,h,depth,type,interlace,palette,alpha; const chunks=[];
+  for(let i=8;i+12<=bytes.length;) {
+    const n=d.getUint32(i), tag=d.getUint32(i+4), start=i+8; if(n>bytes.length-start-4) throw Error('Bad PNG');
+    const v=bytes.subarray(start,start+n);
+    if(tag===0x49484452) { if(n!==13) throw Error('Bad header'); w=d.getUint32(start);h=d.getUint32(start+4);depth=v[8];type=v[9];interlace=v[12]; }
+    if(tag===0x504c5445) palette=v;
+    if(tag===0x74524e53) alpha=v;
+    if(tag===0x49444154) chunks.push(v);
+    if(tag===0x49454e44) break;
+    i=start+n+4;
+  }
+  const channels=({0:1,2:3,3:1,4:2,6:4})[type];
+  if(w!==SIZE || h!==SIZE || depth!==8 || interlace!==0 || !channels || (type===3&&!palette)) throw Error('Unsupported normalized image');
+  const stride=w*channels, length=(stride+1)*h;
+  const raw=await readBytes(new Response(new Blob(chunks).stream().pipeThrough(new DecompressionStream('deflate'))),length);
+  if(raw.length!==length) throw Error('Bad image data');
+  const scan=new Uint8Array(stride*h), rgb=new Uint8Array(w*h*3);
+  for(let y=0;y<h;y++) { const filter=raw[y*(stride+1)]; if(filter>4) throw Error('Bad filter');
+    for(let x=0;x<stride;x++) { const j=y*stride+x, a=x>=channels?scan[j-channels]:0,b=y?scan[j-stride]:0,c=y&&x>=channels?scan[j-stride-channels]:0;
+      scan[j]=(raw[y*(stride+1)+1+x]+[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter])&255;
+    }
+  }
+  for(let i=0;i<w*h;i++) { const j=i*channels; let r,g,b,a=255;
+    if(type===0||type===4){r=g=b=scan[j];if(type===4)a=scan[j+1];}
+    else if(type===3){const p=scan[j];r=palette[p*3];g=palette[p*3+1];b=palette[p*3+2];a=alpha?.[p]??255;if(r===undefined)throw Error('Bad palette');}
+    else {r=scan[j];g=scan[j+1];b=scan[j+2];if(type===6)a=scan[j+3];}
+    rgb[i*3]=Math.round((r*a+255*(255-a))/255);rgb[i*3+1]=Math.round((g*a+255*(255-a))/255);rgb[i*3+2]=Math.round((b*a+255*(255-a))/255);
+  }
+  return rgb;
+}
+async function normalized(env,response) {
+  const bytes=await readBytes(response,MAX_BYTES);
+  const out=(await env.IMAGES.input(new Blob([bytes]).stream()).transform({width:SIZE,height:SIZE,fit:'cover'}).output({format:'image/png',anim:false})).response();
+  return decodePNG(await readBytes(out,128*1024));
+}
+async function reference(env, request) {
+  if(!references.has(env)) references.set(env,normalized(env,await env.ASSETS.fetch(new Request(new URL('/logo2.png',request.url)))).catch(e=>{references.delete(env);throw e;}));
+  return references.get(env);
+}
+// Compare color and white-logo silhouette within the central circle, allowing small crop shifts.
+// A borderline result is indeterminate, never a reason to take points away.
+export function compareLogo(ref,photo) {
+  let best=Infinity;
+  for(const scale of [0.84,0.92,1,1.08,1.16]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) {
+    let err=0,n=0,intersection=0,union=0;
+    for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) {
+      if(Math.hypot(x-31.5,y-31.5)>25) continue;
+      const rx=Math.round((x-31.5)*scale+31.5+dx), ry=Math.round((y-31.5)*scale+31.5+dy);
+      if(rx<0||ry<0||rx>=SIZE||ry>=SIZE)continue;
+      const a=(ry*SIZE+rx)*3,b=(y*SIZE+x)*3;
+      err+=Math.abs(ref[a]-photo[b])+Math.abs(ref[a+1]-photo[b+1])+Math.abs(ref[a+2]-photo[b+2]); n++;
+      const white=(v,i)=>Math.min(v[i],v[i+1],v[i+2])>190&&Math.max(v[i],v[i+1],v[i+2])-Math.min(v[i],v[i+1],v[i+2])<45;
+      const rw=white(ref,a),pw=white(photo,b); if(rw||pw)union++;if(rw&&pw)intersection++;
+    }
+    if(n&&union)best=Math.min(best,err/(n*3*255)+0.35*(1-intersection/union));
+  }
+  return best<=0.14 ? true : best>=0.30 ? false : null;
+}
+async function telegram(token,method,body) {
+  const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(7000)});
+  const j=await r.json();if(!r.ok||!j.ok)throw Error('Telegram unavailable');return j.result;
+}
+async function observe(id,env,request) {
+  const token=env.BOT_TOKEN||process.env.BOT_TOKEN; if(!token||!env.IMAGES||!env.ASSETS)throw Error('Service unavailable');
+  const chat=await telegram(token,'getChat',{chat_id:id});
+  if(chat?.type!=='private'||String(chat.id)!==id)throw Error('Invalid chat');
+  // Missing picture may mean privacy settings: do not revoke credited points on this ambiguous response.
+  if(!chat.photo?.big_file_id)return null;
+  const file=await telegram(token,'getFile',{file_id:chat.photo.big_file_id});
+  if(!/^photos\/[A-Za-z0-9_.-]+$/.test(file?.file_path||'')||Number(file.file_size||0)>MAX_BYTES)throw Error('Unsupported photo');
+  const response=await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`,{redirect:'error',signal:AbortSignal.timeout(7000)});
+  return compareLogo(await reference(env,request),await normalized(env,response));
+}
+async function sync(id,matches=null,observed=null,activate=false) {
+  const {data,error}=await supabaseAdmin.rpc('apxn_photo_sync',{p_id:id,p_matches:matches,p_observed_at:observed,p_activate:activate});
+  if(error||!data)throw Error('Photo service unavailable');return data;
+}
+async function refresh(id,activate,env,request) {
+  const current=await sync(id);
+  const due=current.active&&Date.parse(current.verifiedUntil||'')<=now();
+  if(!activate&&!due)return current;
+  const t=now();
+  if(t-Date.parse(current.checkedAt||'')<30000 || (attempts.get(id)||0)>t-30000)return {...current,photoMessage:'Please wait before verifying again.'};
+  if(attempts.size>=5000){for(const [k,v] of attempts)if(v<t-30000)attempts.delete(k);if(attempts.size>=5000)return {...current,photoMessage:'Try again later.'};}
+  attempts.set(id,t);
+  try {
+    const matches=await observe(id,env,request);
+    if(matches===null)return {...current,photoMessage:'Photo not clearly visible or matching. No credited rewards removed.'};
+    const status=await sync(id,matches,new Date(t).toISOString(),activate);
+    return {...status,photoMessage:status.reviewNeeded||(!status.active&&Number(status.credited)>0)?'Balance review required.':matches&&status.active?'APXN profile picture verified!':matches?'Unable to activate.':'Set the official APXN logo as your current photo.'};
+  } catch { return {...current,photoMessage:'Photo verification unavailable. No credited rewards removed.'}; }
+}
+
+// Called before mining settlement; failures never interrupt the existing application.
+export async function photoMiddleware(request,env,ctx,handler) {
+  const path=new URL(request.url).pathname;
+  if(request.method!=='POST'||!['/api/ambassador','/api/mining/restart','/api/mining/claim'].includes(path))return handler.fetch(request,env,ctx);
+  let body,id;
+  try{body=await request.clone().json();id=String(validateTelegramInitData(body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
+  let photo;
+  try{photo=await refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request);}catch{photo=null;}
+  const response=await handler.fetch(request,env,ctx);
+  if(path!=='/api/ambassador'||!response.ok)return response;
+  try {
+    const data=await response.clone().json(); if(!data.success)return response;
+    const headers=new Headers(response.headers);headers.delete('Content-Length');headers.delete('Content-Encoding');headers.set('Cache-Control','no-store');
+    return Response.json({...data,changed:data.changed||Boolean(photo?.changed),photo,photoUnavailable:!photo},{status:response.status,headers});
+  } catch{return response;}
+}
