@@ -1,4 +1,5 @@
 import handler from 'vinext/server/fetch-handler';
+import { photoMiddleware } from './apxn-photo.js';
 import { processTelegramNotifications } from '../lib/telegram-notifications.js';
 
 // Dedicated public PNG download; do not change the original logo URL.
@@ -36,7 +37,7 @@ export default {
     if (new URL(request.url).pathname === '/api/apxn-logo-download') {
       return downloadAPXNLogo(request, env);
     }
-    return handler.fetch(request, env, ctx);
+    return photoMiddleware(request, env, ctx, handler);
   },
 
   async scheduled() {
