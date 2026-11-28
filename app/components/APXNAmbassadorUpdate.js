@@ -6,10 +6,12 @@ import { createPortal } from 'react-dom';
 // Presentation only. All current name rewards remain server-controlled.
 // Profile-picture verification and rewards are not enabled in this phase.
 const LOGO_PATH = '/logo2.png';
+const DOWNLOAD_PATH = '/api/apxn-logo-download';
 
 export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [downloadMessage, setDownloadMessage] = useState('');
 
   const openLogo = (event) => {
     const tg = window.Telegram?.WebApp;
@@ -18,6 +20,36 @@ export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
         tg.openLink(new URL(LOGO_PATH, window.location.origin).href);
         event.preventDefault();
       } catch { /* Regular browser link remains available. */ }
+    }
+  };
+
+  const downloadLogo = (event) => {
+    setDownloadMessage('');
+    const tg = window.Telegram?.WebApp;
+    try {
+      if (typeof tg?.downloadFile === 'function' &&
+          (typeof tg.isVersionAtLeast !== 'function' || tg.isVersionAtLeast('8.0'))) {
+        event.preventDefault();
+        tg.downloadFile({
+          url: new URL(DOWNLOAD_PATH, window.location.origin).href,
+          file_name: 'APXN-logo.png',
+        }, (accepted) => {
+          setDownloadMessage(accepted
+            ? 'Download request accepted. Check your downloads in Telegram.'
+            : 'Download not started. Use Open logo in browser to save the image.');
+        });
+        return;
+      }
+    } catch { /* Fall back to the browser if the native API fails. */ }
+    if (typeof tg?.openLink === 'function') {
+      event.preventDefault();
+      try {
+        tg.openLink(new URL(LOGO_PATH, window.location.origin).href);
+      } catch {
+        setDownloadMessage('Use Open logo in browser to save the image.');
+      }
+    } else if (event.defaultPrevented) {
+      window.location.assign(new URL(DOWNLOAD_PATH, window.location.origin).href);
     }
   };
 
@@ -30,7 +62,7 @@ export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
 
   return (
     <>
-      <button type="button" onClick={() => { setCopied(false); setOpen(true); void ambassador.load(); }}
+      <button type="button" onClick={() => { setCopied(false); setDownloadMessage(''); setOpen(true); void ambassador.load(); }}
         className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-gradient-to-r from-emerald-800 to-green-700 px-2 py-2 text-center text-white active:scale-95">
         <span className="block text-xs font-black">💚 APXN Ambassador</span>
         <span className="block text-[9px] font-bold text-emerald-100">{ambassador.active ? 'Name: +0.003/sec ACTIVE' : 'Name: +5,000 Points | +0.003/sec'}</span>
@@ -66,8 +98,9 @@ export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
               <img src={LOGO_PATH} alt="Official APXN logo" width={96} height={96} className="mx-auto my-3 h-24 w-24 rounded-full object-contain" />
               <p className="text-sm font-bold text-yellow-300">Upcoming: +5,000 APXN Points</p>
               <p className="text-sm font-bold text-emerald-400">+0.002 APXN Points/sec</p>
-              <a href={LOGO_PATH} download="APXN-logo.png" className="mt-3 block w-full rounded-xl bg-violet-700 px-3 py-3 text-sm font-black text-white">⬇ Download APXN Logo</a>
+              <a href={DOWNLOAD_PATH} onClick={downloadLogo} download="APXN-logo.png" className="mt-3 block w-full rounded-xl bg-violet-700 px-3 py-3 text-sm font-black text-white">⬇ Download APXN Logo</a>
               <a href={LOGO_PATH} target="_blank" rel="noopener noreferrer" onClick={openLogo} className="mt-2 block text-xs font-semibold text-violet-300 underline">Open logo in browser</a>
+              {downloadMessage && <p className="mt-2 text-xs text-violet-200" role="status">{downloadMessage}</p>}
               <p className="mt-2 text-xs leading-relaxed text-slate-300">Download the logo and set it as your Telegram profile picture. If the download is unavailable, open the logo in your browser and save it there.</p>
               <p className="mt-2 text-xs font-bold text-amber-300">Photo verification and rewards coming soon.</p>
             </section>
