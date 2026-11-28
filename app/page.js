@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
 import StakingWidget from './components/StakingWidget';
-
+import APXNAmbassadorUpdate from './components/APXNAmbassadorUpdate';
 const MINING_SESSION_DURATION_SECONDS = 24 * 60 * 60;
 const AD_REWARD_COOLDOWN_SECONDS = 24 * 60 * 60;
 const DAILY_TASK_COOLDOWN_SECONDS = 24 * 60 * 60;
@@ -5087,11 +5087,7 @@ export default function Home() {
 
         <div className="w-full flex justify-between items-center gap-2 mt-2">
 
-          <button type="button" onClick={() => { setShowAmbassador(true); void ambassador.load(); }}
-            className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-gradient-to-r from-emerald-800 to-green-700 px-2 py-2 text-center text-white active:scale-95">
-            <span className="block text-xs font-black">{ambassador.active ? '💚 APXN Ambassador' : '💚 Add APXN'}</span>
-            <span className="block text-[9px] font-bold text-emerald-100">{ambassador.active ? '+0.003/sec ACTIVE' : '+5,000 Points | +0.003/sec'}</span>
-          </button>
+          <APXNAmbassadorUpdate ambassador={ambassador} isDataLoaded={isDataLoaded} />
           <button
             type="button"
             onClick={handleOpenProfile}
