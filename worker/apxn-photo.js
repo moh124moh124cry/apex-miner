@@ -90,7 +90,8 @@ async function reference(env, request) {
 // A borderline result is indeterminate, never a reason to take points away.
 export function compareLogo(ref,photo) {
   let best=Infinity;
-  for(const scale of [0.84,0.92,1,1.08,1.16]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) {
+  // Try the normal framing first, then common Telegram crop variations.
+  for(const scale of [1,0.92,1.08,0.84,1.16,0.76,1.25,0.70,1.35]) for(const dx of [0,-2,2,-4,4]) for(const dy of [0,-2,2,-4,4]) {
     let err=0,n=0,intersection=0,union=0;
     for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) {
       if((x-31.5)**2+(y-31.5)**2>625) continue;
@@ -101,16 +102,17 @@ export function compareLogo(ref,photo) {
       const white=(v,i)=>Math.min(v[i],v[i+1],v[i+2])>190&&Math.max(v[i],v[i+1],v[i+2])-Math.min(v[i],v[i+1],v[i+2])<45;
       const rw=white(ref,a),pw=white(photo,b); if(rw||pw)union++;if(rw&&pw)intersection++;
     }
-    if(n&&union)best=Math.min(best,err/(n*3*255)+0.35*(1-intersection/union));
+    // Require enough overlapping pixels; never accept a tiny matching crop.
+    if(n>=1700&&union)best=Math.min(best,err/(n*3*255)+0.35*(1-intersection/union));
     if(best<=0.14)return true;
   }
   return best<=0.14 ? true : best>=0.30 ? false : null;
 }
 async function telegram(token,method,body,signal) {
-  return stage(method === 'getChat' ? 'TELEGRAM_CHAT' : 'TELEGRAM_FILE', async () => {
+  const label=method==='getChat'?'TELEGRAM_CHAT':method==='getUserProfilePhotos'?'TELEGRAM_PROFILE_PHOTOS':'TELEGRAM_FILE';
+  return stage(label, async () => {
     const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal});
     // Workers supports manual redirects, not redirect:error. Never follow a redirect containing a bot token.
-    const label=method === 'getChat' ? 'TELEGRAM_CHAT' : 'TELEGRAM_FILE';
     if(r.status>=300&&r.status<400)throw new PhotoCheckError(label+'_REDIRECT');
     if(!r.ok)throw new PhotoCheckError(label+'_HTTP_'+r.status);
     const j=await r.json();
@@ -134,38 +136,55 @@ async function getPhotoPixels(token,fileId,env,signal) {
   });
   return stage('IMAGE_PROCESSING',()=>normalized(env,response));
 }
+// Use the current chat photo when available. Otherwise request only the
+// newest visible profile photo (never search the user's old photo history).
+export async function currentPhoto(token,id,signal) {
+  const chat=await telegram(token,'getChat',{chat_id:id},signal);
+  if(chat?.type!=='private'||String(chat.id)!==id)throw new PhotoCheckError('TELEGRAM_CHAT_ID');
+  if(chat.photo?.big_file_id||chat.photo?.small_file_id) {
+    return {...chat.photo,source:'chat'};
+  }
+  const list=await telegram(token,'getUserProfilePhotos',{user_id:Number(id),offset:0,limit:1},signal);
+  const sizes=Array.isArray(list?.photos?.[0])?list.photos[0].filter(p=>
+    typeof p?.file_id==='string'&&p.file_id.length>0&&Number.isFinite(p.width)&&Number.isFinite(p.height)&&p.width>0&&p.height>0):[];
+  if(!sizes.length)throw new PhotoCheckError('PHOTO_NOT_VISIBLE');
+  sizes.sort((a,b)=>a.width*a.height-b.width*b.height);
+  const small=sizes[0],big=sizes[sizes.length-1];
+  return {small_file_id:small.file_id,big_file_id:big.file_id,
+    big_file_unique_id:big.file_unique_id,source:'latest_visible'};
+}
 async function observe(id,env,request,signal) {
   const token=process.env.BOT_TOKEN||env.BOT_TOKEN;
   if(!token||!env.IMAGES||!env.ASSETS)throw new PhotoCheckError('SERVICE_CONFIG');
-  // Start reference preparation in parallel with the current Telegram lookup.
   const refPromise=reference(env,request);
   refPromise.catch(()=>{});
-  const chat=await telegram(token,'getChat',{chat_id:id},signal);
-  if(chat?.type!=='private'||String(chat.id)!==id)throw new PhotoCheckError('TELEGRAM_CHAT');
-  const photo=chat.photo;
-  // A missing/hidden photo is ambiguous: never revoke on this result.
-  if(!photo?.big_file_id&&!photo?.small_file_id)return null;
+  const photo=await currentPhoto(token,id,signal);
   const unique=photo.big_file_unique_id;
   const key=typeof unique==='string'&&unique.length<=256 ? unique : null;
-  // A cached match is used only after a fresh, server-authenticated getChat
-  // confirms the very same immutable photo identity. Never cache mismatches.
+  // Always fetch the current visible photo identity before using cached matches.
   if(key && (verifiedPhotos.get(key)||0)>now())return true;
   const firstId=photo.small_file_id||photo.big_file_id;
   const [ref,small]=await Promise.all([refPromise,getPhotoPixels(token,firstId,env,signal)]);
-  let match=compareLogo(ref,small);
-  // Never revoke based on the small photo alone. A distinct large image must
-  // confirm a mismatch, otherwise treat it as indeterminate.
+  const smallMatch=compareLogo(ref,small);
+  let match=smallMatch;
   if(match!==true) {
-    if(!photo.big_file_id)return null;
-    if(photo.big_file_id!==firstId) {
+    if(photo.big_file_id && photo.big_file_id!==firstId) {
       const large=await getPhotoPixels(token,photo.big_file_id,env,signal);
-      match=compareLogo(ref,large);
+      const largeMatch=compareLogo(ref,large);
+      // Revoke only on two clear negative matches of the current chat photo.
+      match=largeMatch===true?true:smallMatch===false&&largeMatch===false?false:null;
+    } else {
+      // A single negative or ambiguous size is not enough to remove points.
+      match=null;
     }
   }
   if(match===true && key) {
     if(verifiedPhotos.size>=MAX_CACHE_ENTRIES)verifiedPhotos.delete(verifiedPhotos.keys().next().value);
     verifiedPhotos.set(key,now()+PHOTO_CACHE_MS);
   }
+  // A fallback list can be affected by privacy or cached Telegram data.
+  // Never revoke based solely on the fallback profile list.
+  if(match===false&&photo.source!=='chat')return null;
   return match;
 }
 async function sync(id,matches=null,observed=null,activate=false) {
@@ -182,14 +201,16 @@ async function refresh(id,activate,env,request) {
   attempts.set(id,t); inFlight.add(id);
   try {
     const matches=await deadline(signal=>observe(id,env,request,signal));
-    if(matches===null)return {...current,photoMessage:'Photo not clearly visible or matching. No credited rewards removed.'};
+    if(matches===null)return {...current,photoMessage:'Logo match uncertain. Use the original APXN logo without editing or zooming. No credited rewards removed.'};
     const status=await sync(id,matches,new Date(t).toISOString(),activate);
     return {...status,photoMessage:status.reviewNeeded||(!status.active&&Number(status.credited)>0)?'Balance review required.':matches&&status.active?'APXN profile picture verified!':matches?'Unable to activate.':'Set the official APXN logo as your current photo.'};
   } catch (e) {
     const code=e instanceof PhotoCheckError ? e.stage : 'REWARD_SYNC';
     // Only safe stage labels: no bot tokens, URLs, IDs, or profile bytes.
     console.warn('APXN photo verification:',code);
-    return {...current,photoMessage:`Photo verification unavailable (${code}). No credited rewards removed.`};
+    return {...current,photoMessage:code==='PHOTO_NOT_VISIBLE'
+      ? 'Telegram cannot see your profile photo. Check Settings > Privacy and Security > Profile Photos. No credited rewards removed.'
+      : `Photo verification unavailable (${code}). No credited rewards removed.`};
   } finally { inFlight.delete(id); }
 }
 
@@ -209,3 +230,5 @@ export async function photoMiddleware(request,env,ctx,handler) {
     return Response.json({...data,changed:data.changed||Boolean(photo?.changed),photo,photoUnavailable:!photo},{status:response.status,headers});
   } catch{return response;}
 }
+
+// APXN PHOTO VERIFICATION UPDATE - END OF FILE
