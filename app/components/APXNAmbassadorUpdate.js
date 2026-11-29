@@ -1,12 +1,72 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-// Presentation only. All current name rewards remain server-controlled.
-// Profile-picture verification and rewards are not enabled in this phase.
+// Both rewards are server-controlled.
 const LOGO_PATH = '/logo2.png';
 const DOWNLOAD_PATH = '/api/apxn-logo-download';
+
+export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [photoMessage, setPhotoMessage] = useState('');
+  const [clock, setClock] = useState(Date.now());
+  const inFlight = useRef(false);
+  const callback = useRef(onBalance);
+  callback.current = onBalance;
+  const load = async (activate = false, activatePhoto = false) => {
+    if (!userId || !isDataLoaded || inFlight.current) return;
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) return;
+    inFlight.current = true;
+    if (activate || activatePhoto) { setBusy(true); setMessage(''); setPhotoMessage(''); }
+    try {
+      const res = await fetch('/api/ambassador', { method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({initData, activate, activatePhoto}), cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error('Verification unavailable. Try again later.');
+      setStatus(data);
+      if (data.changed || activate || activatePhoto) callback.current(Number(data.balance));
+      if (activatePhoto || data.photo?.photoMessage) setPhotoMessage(data.photo?.photoMessage || 'Photo verification temporarily unavailable.');
+      if (data.verificationError) setMessage('Telegram is temporarily unavailable. No rewards were removed. Try again.');
+      else if (activate) setMessage(data.nameMatches ? 'APXN Ambassador boost activated!' : 'Add APXN to your Telegram profile name, then verify again.');
+    } catch (err) { if (activate) setMessage(err.message); if (activatePhoto) setPhotoMessage(err.message); }
+    finally { inFlight.current = false; setBusy(false); }
+  };
+  useEffect(() => {
+    if (!userId || !isDataLoaded) return;
+    void load();
+    const focus = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', focus);
+    return () => document.removeEventListener('visibilitychange', focus);
+  }, [userId, isDataLoaded]);
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    const nameDue = status?.active && Date.parse(status.verifiedUntil) <= Date.now();
+    const photoDue = status?.photo?.active && Date.parse(status.photo.verifiedUntil) <= Date.now();
+    if (!nameDue && !photoDue) return;
+    void load();
+    const timer = setInterval(() => void load(), 300000);
+    return () => clearInterval(timer);
+  }, [userId, isDataLoaded, status?.active, status?.verifiedUntil, status?.photo?.active, status?.photo?.verifiedUntil, Math.floor(clock / 60000)]);
+  const active = Boolean(status?.active && Date.parse(status.verifiedUntil) > clock);
+  const lastClaim = Date.parse(status?.lastClaim || '');
+  const sessionEnd = Date.parse(status?.sessionEnd || '');
+  const pending = status?.active && Number.isFinite(lastClaim) && Number.isFinite(sessionEnd)
+    ? (status.periods || []).reduce((sum,p) => sum + Math.max(0, Math.min(clock,sessionEnd,Date.parse(p.end))-Math.max(lastClaim,Date.parse(p.start)))*0.000003,0) : 0;
+  const photo = status?.photo;
+  const photoActive = Boolean(photo?.active && Date.parse(photo.verifiedUntil) > clock);
+  const photoLastClaim = Date.parse(photo?.lastClaim || '');
+  const photoSessionEnd = Date.parse(photo?.sessionEnd || '');
+  const photoPending = photo?.active && Number.isFinite(photoLastClaim) && Number.isFinite(photoSessionEnd)
+    ? (photo.periods || []).reduce((sum,p) => sum + Math.max(0, Math.min(clock,photoSessionEnd,Date.parse(p.end))-Math.max(photoLastClaim,Date.parse(p.start)))*0.000002,0) : 0;
+  return {status, busy, message, photoMessage, active, photoActive, pending: pending + photoPending, totalRate: (active ? 0.003 : 0) + (photoActive ? 0.002 : 0), load};
+}
 
 export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
   const [open, setOpen] = useState(false);
@@ -66,7 +126,7 @@ export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
         className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-gradient-to-r from-emerald-800 to-green-700 px-2 py-2 text-center text-white active:scale-95">
         <span className="block text-xs font-black">💚 APXN Ambassador</span>
         <span className="block text-[9px] font-bold text-emerald-100">{ambassador.active ? 'Name: +0.003/sec ACTIVE' : 'Name: +5,000 Points | +0.003/sec'}</span>
-        <span className="block text-[9px] font-bold text-yellow-300">Photo: +5,000 | +0.002/sec soon</span>
+        <span className="block text-[9px] font-bold text-yellow-300">{ambassador.photoActive ? 'Photo: +0.002/sec ACTIVE' : 'Photo: +5,000 | +0.002/sec'}</span>
       </button>
 
       {open && typeof document !== 'undefined' && createPortal(
@@ -96,13 +156,18 @@ export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {
             <section className="mt-3 rounded-2xl border border-violet-500/40 bg-violet-950/30 p-3 text-center">
               <h3 className="text-sm font-black">2. Set APXN as your Telegram profile picture</h3>
               <img src={LOGO_PATH} alt="Official APXN logo" width={96} height={96} className="mx-auto my-3 h-24 w-24 rounded-full object-contain" />
-              <p className="text-sm font-bold text-yellow-300">Upcoming: +5,000 APXN Points</p>
+              <p className="text-sm font-bold text-yellow-300">+5,000 APXN Points (one-time)</p>
               <p className="text-sm font-bold text-emerald-400">+0.002 APXN Points/sec</p>
               <a href={DOWNLOAD_PATH} onClick={downloadLogo} download="APXN-logo.png" className="mt-3 block w-full rounded-xl bg-violet-700 px-3 py-3 text-sm font-black text-white">⬇ Download APXN Logo</a>
               <a href={LOGO_PATH} target="_blank" rel="noopener noreferrer" onClick={openLogo} className="mt-2 block text-xs font-semibold text-violet-300 underline">Open logo in browser</a>
               {downloadMessage && <p className="mt-2 text-xs text-violet-200" role="status">{downloadMessage}</p>}
               <p className="mt-2 text-xs leading-relaxed text-slate-300">Download the logo and set it as your Telegram profile picture. If the download is unavailable, open the logo in your browser and save it there.</p>
-              <p className="mt-2 text-xs font-bold text-amber-300">Photo verification and rewards coming soon.</p>
+              <p className="mt-2 text-xs text-slate-300">Keep the logo as your current visible Telegram photo. The boost requires verification every 24 hours. A confirmed different photo revokes conditional photo rewards only; unavailable or unclear photos pause the boost after expiry.</p>
+              <button type="button" disabled={ambassador.busy || !isDataLoaded || ambassador.status?.photoUnavailable || !ambassador.status?.photo} onClick={() => void ambassador.load(false, true)} className="mt-3 w-full rounded-xl bg-emerald-700 p-3 text-sm font-black disabled:opacity-50">{ambassador.busy ? 'Verifying…' : ambassador.photoActive ? 'Verify APXN Photo' : 'Verify & Activate Photo Boost'}</button>
+              {ambassador.photoActive && <p className="mt-2 text-xs font-bold text-emerald-400">PHOTO BOOST ACTIVE</p>}
+              {ambassador.status?.photo?.rewardEverGranted && <p className="mt-2 text-xs text-emerald-300">Photo conditional points: {Number(ambassador.status.photo.credited || 0).toFixed(4)}</p>}
+              {ambassador.photoMessage && <p className="mt-2 text-xs text-slate-200" role="status">{ambassador.photoMessage}</p>}
+              {(!ambassador.status?.photo || ambassador.status?.photoUnavailable) && <p className="mt-2 text-xs text-amber-300">Photo service unavailable. Reopen this window to refresh.</p>}
             </section>
           </div>
         </div>, document.body
