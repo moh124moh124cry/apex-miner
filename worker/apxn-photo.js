@@ -4,6 +4,28 @@ import { supabaseAdmin } from '../lib/supabase-admin.js';
 const SIZE = 64, MAX_BYTES = 2 * 1024 * 1024;
 const attempts = new Map();
 const references = new WeakMap();
+const verifiedPhotos = new Map();
+const RETRY_MS = 3000;
+const VERIFY_BUDGET_MS = 6000;
+const PHOTO_CACHE_MS = 24 * 60 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 2000;
+const inFlight = new Set();
+class PhotoCheckError extends Error {
+  constructor(stage) { super(stage); this.stage = stage; }
+}
+async function stage(label, fn) {
+  try { return await fn(); }
+  catch (e) { throw e instanceof PhotoCheckError ? e : new PhotoCheckError(label); }
+}
+function deadline(fn) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => { controller.abort(); reject(new PhotoCheckError('TIMEOUT')); }, VERIFY_BUDGET_MS);
+  });
+  return Promise.race([Promise.resolve().then(() => fn(controller.signal)), timeout])
+    .finally(() => clearTimeout(timer));
+}
 const now = () => Date.now();
 async function readBytes(response, max) {
   if (!response.ok || !response.body || Number(response.headers.get('Content-Length') || 0) > max) throw Error('Image unavailable');
@@ -56,8 +78,13 @@ async function normalized(env,response) {
   return decodePNG(await readBytes(out,128*1024));
 }
 async function reference(env, request) {
-  if(!references.has(env)) references.set(env,normalized(env,await env.ASSETS.fetch(new Request(new URL('/logo2.png',request.url)))).catch(e=>{references.delete(env);throw e;}));
-  return references.get(env);
+  const cached = references.get(env);
+  if (cached) return cached;
+  const pixels = await stage('REFERENCE_IMAGE', async () => normalized(env,
+    await env.ASSETS.fetch(new Request(new URL('/logo2.png',request.url)))));
+  // Cache completed bytes, never another request's pending I/O promise.
+  references.set(env,pixels);
+  return pixels;
 }
 // Compare color and white-logo silhouette within the central circle, allowing small crop shifts.
 // A borderline result is indeterminate, never a reason to take points away.
@@ -66,7 +93,7 @@ export function compareLogo(ref,photo) {
   for(const scale of [0.84,0.92,1,1.08,1.16]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) {
     let err=0,n=0,intersection=0,union=0;
     for(let y=0;y<SIZE;y++) for(let x=0;x<SIZE;x++) {
-      if(Math.hypot(x-31.5,y-31.5)>25) continue;
+      if((x-31.5)**2+(y-31.5)**2>625) continue;
       const rx=Math.round((x-31.5)*scale+31.5+dx), ry=Math.round((y-31.5)*scale+31.5+dy);
       if(rx<0||ry<0||rx>=SIZE||ry>=SIZE)continue;
       const a=(ry*SIZE+rx)*3,b=(y*SIZE+x)*3;
@@ -75,23 +102,62 @@ export function compareLogo(ref,photo) {
       const rw=white(ref,a),pw=white(photo,b); if(rw||pw)union++;if(rw&&pw)intersection++;
     }
     if(n&&union)best=Math.min(best,err/(n*3*255)+0.35*(1-intersection/union));
+    if(best<=0.14)return true;
   }
   return best<=0.14 ? true : best>=0.30 ? false : null;
 }
-async function telegram(token,method,body) {
-  const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(7000)});
-  const j=await r.json();if(!r.ok||!j.ok)throw Error('Telegram unavailable');return j.result;
+async function telegram(token,method,body,signal) {
+  return stage(method === 'getChat' ? 'TELEGRAM_CHAT' : 'TELEGRAM_FILE', async () => {
+    const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal});
+    const j=await r.json();if(!r.ok||!j.ok)throw Error('Telegram unavailable');return j.result;
+  });
 }
-async function observe(id,env,request) {
-  const token=env.BOT_TOKEN||process.env.BOT_TOKEN; if(!token||!env.IMAGES||!env.ASSETS)throw Error('Service unavailable');
-  const chat=await telegram(token,'getChat',{chat_id:id});
-  if(chat?.type!=='private'||String(chat.id)!==id)throw Error('Invalid chat');
-  // Missing picture may mean privacy settings: do not revoke credited points on this ambiguous response.
-  if(!chat.photo?.big_file_id)return null;
-  const file=await telegram(token,'getFile',{file_id:chat.photo.big_file_id});
-  if(!/^photos\/[A-Za-z0-9_.-]+$/.test(file?.file_path||'')||Number(file.file_size||0)>MAX_BYTES)throw Error('Unsupported photo');
-  const response=await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`,{redirect:'error',signal:AbortSignal.timeout(7000)});
-  return compareLogo(await reference(env,request),await normalized(env,response));
+function safeFilePath(path) {
+  return typeof path === 'string' && path.length <= 256 &&
+    /^[A-Za-z0-9_./-]+$/.test(path) && path.split('/').every(p=>p && p!=='.' && p!=='..');
+}
+async function getPhotoPixels(token,fileId,env,signal) {
+  const file=await telegram(token,'getFile',{file_id:fileId},signal);
+  if(!safeFilePath(file?.file_path)||Number(file.file_size||0)>MAX_BYTES)throw new PhotoCheckError('TELEGRAM_FILE_PATH');
+  const response=await stage('TELEGRAM_DOWNLOAD', async()=> {
+    const r=await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`,{redirect:'error',signal});
+    if(!r.ok)throw Error('Download unavailable'); return r;
+  });
+  return stage('IMAGE_PROCESSING',()=>normalized(env,response));
+}
+async function observe(id,env,request,signal) {
+  const token=env.BOT_TOKEN||process.env.BOT_TOKEN;
+  if(!token||!env.IMAGES||!env.ASSETS)throw new PhotoCheckError('SERVICE_CONFIG');
+  // Start reference preparation in parallel with the current Telegram lookup.
+  const refPromise=reference(env,request);
+  refPromise.catch(()=>{});
+  const chat=await telegram(token,'getChat',{chat_id:id},signal);
+  if(chat?.type!=='private'||String(chat.id)!==id)throw new PhotoCheckError('TELEGRAM_CHAT');
+  const photo=chat.photo;
+  // A missing/hidden photo is ambiguous: never revoke on this result.
+  if(!photo?.big_file_id&&!photo?.small_file_id)return null;
+  const unique=photo.big_file_unique_id;
+  const key=typeof unique==='string'&&unique.length<=256 ? unique : null;
+  // A cached match is used only after a fresh, server-authenticated getChat
+  // confirms the very same immutable photo identity. Never cache mismatches.
+  if(key && (verifiedPhotos.get(key)||0)>now())return true;
+  const firstId=photo.small_file_id||photo.big_file_id;
+  const [ref,small]=await Promise.all([refPromise,getPhotoPixels(token,firstId,env,signal)]);
+  let match=compareLogo(ref,small);
+  // Never revoke based on the small photo alone. A distinct large image must
+  // confirm a mismatch, otherwise treat it as indeterminate.
+  if(match!==true) {
+    if(!photo.big_file_id)return null;
+    if(photo.big_file_id!==firstId) {
+      const large=await getPhotoPixels(token,photo.big_file_id,env,signal);
+      match=compareLogo(ref,large);
+    }
+  }
+  if(match===true && key) {
+    if(verifiedPhotos.size>=MAX_CACHE_ENTRIES)verifiedPhotos.delete(verifiedPhotos.keys().next().value);
+    verifiedPhotos.set(key,now()+PHOTO_CACHE_MS);
+  }
+  return match;
 }
 async function sync(id,matches=null,observed=null,activate=false) {
   const {data,error}=await supabaseAdmin.rpc('apxn_photo_sync',{p_id:id,p_matches:matches,p_observed_at:observed,p_activate:activate});
@@ -102,15 +168,20 @@ async function refresh(id,activate,env,request) {
   const due=current.active&&Date.parse(current.verifiedUntil||'')<=now();
   if(!activate&&!due)return current;
   const t=now();
-  if(t-Date.parse(current.checkedAt||'')<30000 || (attempts.get(id)||0)>t-30000)return {...current,photoMessage:'Please wait before verifying again.'};
-  if(attempts.size>=5000){for(const [k,v] of attempts)if(v<t-30000)attempts.delete(k);if(attempts.size>=5000)return {...current,photoMessage:'Try again later.'};}
-  attempts.set(id,t);
+  if(inFlight.has(id)||t-Date.parse(current.checkedAt||'')<RETRY_MS || (attempts.get(id)||0)>t-RETRY_MS)return {...current,photoMessage:'Please wait 3 seconds before verifying again.'};
+  if(attempts.size>=5000){for(const [k,v] of attempts)if(v<t-RETRY_MS)attempts.delete(k);if(attempts.size>=5000)return {...current,photoMessage:'Try again later.'};}
+  attempts.set(id,t); inFlight.add(id);
   try {
-    const matches=await observe(id,env,request);
+    const matches=await deadline(signal=>observe(id,env,request,signal));
     if(matches===null)return {...current,photoMessage:'Photo not clearly visible or matching. No credited rewards removed.'};
     const status=await sync(id,matches,new Date(t).toISOString(),activate);
     return {...status,photoMessage:status.reviewNeeded||(!status.active&&Number(status.credited)>0)?'Balance review required.':matches&&status.active?'APXN profile picture verified!':matches?'Unable to activate.':'Set the official APXN logo as your current photo.'};
-  } catch { return {...current,photoMessage:'Photo verification unavailable. No credited rewards removed.'}; }
+  } catch (e) {
+    const code=e instanceof PhotoCheckError ? e.stage : 'REWARD_SYNC';
+    // Only safe stage labels: no bot tokens, URLs, IDs, or profile bytes.
+    console.warn('APXN photo verification:',code);
+    return {...current,photoMessage:`Photo verification unavailable (${code}). No credited rewards removed.`};
+  } finally { inFlight.delete(id); }
 }
 
 // Called before mining settlement; failures never interrupt the existing application.
@@ -120,7 +191,7 @@ export async function photoMiddleware(request,env,ctx,handler) {
   let body,id;
   try{body=await request.clone().json();id=String(validateTelegramInitData(body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
   let photo;
-  try{photo=await refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request);}catch{photo=null;}
+  try{photo=await refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request);}catch{console.warn('APXN photo verification: STATUS_SYNC');photo=null;}
   const response=await handler.fetch(request,env,ctx);
   if(path!=='/api/ambassador'||!response.ok)return response;
   try {
