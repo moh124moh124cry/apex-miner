@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
 import StakingWidget from './components/StakingWidget';
-import APXNAmbassadorUpdate from './components/APXNAmbassadorUpdate';
+import APXNAmbassadorUpdate, { useAPXNCombinedAmbassador } from './components/APXNAmbassadorUpdate';
 const MINING_SESSION_DURATION_SECONDS = 24 * 60 * 60;
 const AD_REWARD_COOLDOWN_SECONDS = 24 * 60 * 60;
 const DAILY_TASK_COOLDOWN_SECONDS = 24 * 60 * 60;
@@ -959,7 +959,7 @@ export default function Home() {
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
   const [ambassadorCopied, setAmbassadorCopied] = useState(false);
-  const ambassador = useAPXNAmbassador(userId, isDataLoaded, (nextBalance) => {
+  const ambassador = useAPXNCombinedAmbassador(userId, isDataLoaded, (nextBalance) => {
     if (Number.isFinite(nextBalance)) { setBalance(nextBalance); patchUserCache(userId, { balance: nextBalance }); }
   });
 
@@ -5151,7 +5151,7 @@ export default function Home() {
                <span className="font-semibold text-yellow-400 text-xs">
                  +{(
                    totalMiningRate +
-                   (ambassador.active ? 0.003 : 0) +
+                    ambassador.totalRate +
                    (isStarsBoostActive
                      ? activeStarsBoostRate
                      : 0)
