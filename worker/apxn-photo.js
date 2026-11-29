@@ -108,8 +108,15 @@ export function compareLogo(ref,photo) {
 }
 async function telegram(token,method,body,signal) {
   return stage(method === 'getChat' ? 'TELEGRAM_CHAT' : 'TELEGRAM_FILE', async () => {
-    const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error',signal});
-    const j=await r.json();if(!r.ok||!j.ok)throw Error('Telegram unavailable');return j.result;
+    const r=await fetch(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual',signal});
+    // Workers supports manual redirects, not redirect:error. Never follow a redirect containing a bot token.
+    const label=method === 'getChat' ? 'TELEGRAM_CHAT' : 'TELEGRAM_FILE';
+    if(r.status>=300&&r.status<400)throw new PhotoCheckError(label+'_REDIRECT');
+    if(!r.ok)throw new PhotoCheckError(label+'_HTTP_'+r.status);
+    const j=await r.json();
+    if(!j.ok)throw new PhotoCheckError(label+'_API_'+(Number.isInteger(j.error_code)?j.error_code:'ERROR'));
+    if(!j.result)throw new PhotoCheckError(label+'_EMPTY');
+    return j.result;
   });
 }
 function safeFilePath(path) {
@@ -120,13 +127,15 @@ async function getPhotoPixels(token,fileId,env,signal) {
   const file=await telegram(token,'getFile',{file_id:fileId},signal);
   if(!safeFilePath(file?.file_path)||Number(file.file_size||0)>MAX_BYTES)throw new PhotoCheckError('TELEGRAM_FILE_PATH');
   const response=await stage('TELEGRAM_DOWNLOAD', async()=> {
-    const r=await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`,{redirect:'error',signal});
-    if(!r.ok)throw Error('Download unavailable'); return r;
+    const r=await fetch(`https://api.telegram.org/file/bot${token}/${file.file_path}`,{redirect:'manual',signal});
+    if(r.status>=300&&r.status<400)throw new PhotoCheckError('TELEGRAM_DOWNLOAD_REDIRECT');
+    if(!r.ok)throw new PhotoCheckError('TELEGRAM_DOWNLOAD_HTTP_'+r.status);
+    return r;
   });
   return stage('IMAGE_PROCESSING',()=>normalized(env,response));
 }
 async function observe(id,env,request,signal) {
-  const token=env.BOT_TOKEN||process.env.BOT_TOKEN;
+  const token=process.env.BOT_TOKEN||env.BOT_TOKEN;
   if(!token||!env.IMAGES||!env.ASSETS)throw new PhotoCheckError('SERVICE_CONFIG');
   // Start reference preparation in parallel with the current Telegram lookup.
   const refPromise=reference(env,request);
