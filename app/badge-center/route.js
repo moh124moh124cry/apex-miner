@@ -1,0 +1,174 @@
+// APEX NETWORK (APXN) — Independent badge status and market preview
+// NEW GITHUB PATH: app/badge-center/route.js
+// BRANCH: cloudflare-migration
+// This is ONE new route file. Does not modify app/page.js or app/template.js.
+// Route URL: /badge-center
+// The badge asset is the SAME image referenced in the existing GitHub app/page.js.
+// IMPORTANT: Market checkout is intentionally disabled until payment fulfillment,
+// atomic auction inventory, and scheduled badge expiry are installed securely.
+// This module is read-only; it NEVER removes badges, changes speeds, or charges Stars.
+
+import { NextResponse } from 'next/server';
+import { supabaseAdmin } from '../../lib/supabase-admin';
+import { validateTelegramInitData } from '../../lib/telegram-auth';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const START_MS = Date.parse('2026-12-01T00:00:00.000Z');
+const EXPIRY_MS = 14 * 86400000;
+const WARNING_MS = 7 * 86400000;
+const DANGER_MS = 48 * 3600000;
+const BADGE_IMAGE = 'https://apxn.network/apxn-early-access-badge.png';
+
+function dateMs(date) {
+  const ms = Date.parse(date || '');
+  return Number.isFinite(ms) ? ms : 0;
+}
+function dayEndMs(day) {
+  const value = String(day || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 0;
+  return dateMs(value + 'T23:59:59.999Z');
+}
+function json(value, status = 200) {
+  return NextResponse.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+export async function POST(request) {
+  let telegramId;
+  try {
+    const data = await request.json();
+    if (typeof data?.initData !== 'string' || !data.initData || data.initData.length > 8192) {
+      throw new Error('Invalid Telegram data');
+    }
+    telegramId = String(validateTelegramInitData(data.initData).user.id);
+  } catch {
+    return json({ error: 'Please open this page inside the APXN Telegram Mini App.' }, 401);
+  }
+
+  try {
+    const [userResult, badgeResult, webResult, stakeResult] = await Promise.all([
+      supabaseAdmin.from('users')
+        .select('last_claim,last_ad_reward_at,last_telegram_task_at,last_twitter_task_at,last_telegram_task,last_twitter_task,last_checkin_date,youtube_video_last_claim_date,article_last_claim_date')
+        .eq('telegram_id', telegramId).maybeSingle(),
+      supabaseAdmin.from('user_badges')
+        .select('awarded_at').eq('telegram_id', telegramId)
+        .eq('badge_code', 'EARLY_MINER').limit(1),
+      supabaseAdmin.from('website_task_claims')
+        .select('claimed_at').eq('telegram_id', telegramId)
+        .order('claimed_at', { ascending: false }).limit(1),
+      supabaseAdmin.from('apxn_staking_events')
+        .select('created_at').eq('telegram_id', telegramId)
+        .order('created_at', { ascending: false }).limit(1),
+    ]);
+    if (userResult.error || badgeResult.error || webResult.error || stakeResult.error) {
+      return json({ error: 'Badge status is temporarily unavailable.' }, 503);
+    }
+    if (!userResult.data) return json({ error: 'APXN account not found.' }, 404);
+
+    const user = userResult.data;
+    const hasBadge = (badgeResult.data || []).length > 0;
+    const now = Date.now();
+    const candidateActivityMs = [
+      dateMs(user.last_claim),
+      dateMs(user.last_ad_reward_at),
+      dateMs(user.last_telegram_task_at),
+      dateMs(user.last_twitter_task_at),
+      dateMs(user.last_checkin_date),
+      dayEndMs(user.last_telegram_task),
+      dayEndMs(user.last_twitter_task),
+      dayEndMs(user.youtube_video_last_claim_date),
+      dayEndMs(user.article_last_claim_date),
+      dateMs(webResult.data?.[0]?.claimed_at),
+      dateMs(stakeResult.data?.[0]?.created_at),
+    ].filter((time) => time > 0 && time <= now);
+    const lastActivityMs = Math.max(START_MS, ...candidateActivityMs);
+    const deadlineMs = lastActivityMs + EXPIRY_MS;
+    const timeLeftMs = Math.max(0, deadlineMs - now);
+    const hasStarted = now >= START_MS;
+    let stage;
+    if (!hasBadge) stage = 'no-badge';
+    else if (!hasStarted) stage = 'upcoming';
+    else if (timeLeftMs <= 0) stage = 'expired';
+    else if (timeLeftMs <= DANGER_MS) stage = 'danger';
+    else if (now - lastActivityMs >= WARNING_MS) stage = 'warning';
+    else stage = 'safe';
+
+    return json({
+      success: true,
+      hasBadge,
+      stage,
+      monitoringStartsAt: new Date(START_MS).toISOString(),
+      lastQualifiedActivityAt: candidateActivityMs.length ? new Date(Math.max(...candidateActivityMs)).toISOString() : null,
+      inactivityClockFrom: new Date(lastActivityMs).toISOString(),
+      deadline: hasBadge ? new Date(deadlineMs).toISOString() : null,
+      remainingSeconds: hasBadge ? Math.ceil(timeLeftMs / 1000) : null,
+      // Auction functionality is not activated. Never pretend that inventory
+      // exists or that a 300 Stars payment has been processed.
+      market: { priceStars: 300, available: null, ready: false },
+    });
+  } catch (error) {
+    console.error('Badge center read-only lookup failed', error instanceof Error ? error.message : 'error');
+    return json({ error: 'Badge status could not be loaded.' }, 503);
+  }
+}
+
+export async function GET() {
+  const html = `<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>APXN Badge Center</title><style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#152750,#050817 60%);color:white;min-height:100dvh;padding:24px 16px 60px}
+main{max-width:440px;margin:0 auto}.top{text-align:center;padding:10px 0 20px}.brand{font-size:14px;font-weight:800;color:#ffcf41;letter-spacing:1px}
+h1{font-size:25px;margin:12px 0 8px}.muted{color:#a5b2cd;font-size:13px;line-height:1.65}
+.card{border:1px solid #324269;background:linear-gradient(160deg,#101b38,#080e20);border-radius:23px;padding:20px;margin:15px 0;box-shadow:0 8px 32px #0004}
+.badge{display:block;width:155px;height:155px;object-fit:contain;margin:8px auto 18px;filter:drop-shadow(0 0 16px #27e77b88)}
+.safe .badge{filter:drop-shadow(0 0 18px #20ed72)}.warning .badge{filter:sepia(1) saturate(3) hue-rotate(354deg) drop-shadow(0 0 17px #ffdf1e)}
+.danger .badge,.expired .badge{filter:sepia(1) saturate(5) hue-rotate(300deg) drop-shadow(0 0 18px #ff4242)}
+.status{text-align:center;font-size:17px;font-weight:900;color:#3ff28b}.warning .status{color:#ffcf32}.danger .status,.expired .status{color:#ff6464}
+.line{display:flex;justify-content:space-between;gap:15px;align-items:center;border-top:1px solid #26324f;padding:13px 0;font-size:13px}.line strong{text-align:right}
+.counter{font-size:23px;text-align:center;font-weight:900;color:#f9ca43;margin:14px 0;font-variant-numeric:tabular-nums}
+.price{font-size:32px;font-weight:900;color:#ffc93b;margin:14px 0;text-align:center}
+button{border:0;border-radius:15px;padding:15px;width:100%;font-size:16px;font-weight:800;background:linear-gradient(100deg,#17a977,#713bea);color:white}
+button:disabled{background:#29324c;color:#a9b2c9;cursor:not-allowed}
+.msg{margin-top:14px;text-align:center;color:#b7c5e4;font-size:13px;line-height:1.6}
+</style><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body><main>
+<header class="top"><div class="brand">APEX NETWORK (APXN)</div><h1>🛡️ Green Badge Center</h1><div class="muted">Your EARLY ACCESS status and recovered badge marketplace</div></header>
+<section id="badge-card" class="card safe"><img class="badge" src="${BADGE_IMAGE}" alt="APXN Green EARLY ACCESS Badge"><div id="status" class="status">Checking your badge…</div>
+<div id="timer" class="counter">—</div>
+<div class="line"><span>Last qualified activity</span><strong id="last">—</strong></div>
+<div class="line"><span>Inactivity limit</span><strong>14 days</strong></div>
+<div class="line"><span>Monitoring starts</span><strong>December 1, 2026 (UTC)</strong></div>
+<p class="muted">Mining and eligible completed tasks count as activity. Yellow after 7 days; red when 48 hours remain.</p></section>
+<section class="card"><h2>🏆 Recovered Badge Market</h2><p class="muted">Recovered EARLY ACCESS badges, when the official marketplace is activated.</p>
+<div class="line"><span>Badges available</span><strong id="stock">Not launched</strong></div>
+<div class="price">⭐ 300 Stars</div><button type="button" disabled title="Checkout is not activated">BUY BADGE — COMING SOON</button>
+<p class="msg">The purchase button is disabled until secure Telegram Stars payment confirmation and automatic badge delivery are connected.</p></section>
+<p class="msg" id="notice" role="status">Opening inside Telegram is required to check your account.</p>
+</main><script>
+(function(){
+var endpoint = location.pathname;
+var note=document.getElementById('notice');
+var tg=window.Telegram&&window.Telegram.WebApp;
+function txt(id,value){document.getElementById(id).textContent=value;}
+function nice(iso){if(!iso)return 'Not recorded';var d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleString():'Not recorded';}
+function refreshClock(deadline){var ms=Math.max(0,new Date(deadline).getTime()-Date.now());var days=Math.floor(ms/86400000);var hours=Math.floor(ms%86400000/3600000);var minutes=Math.floor(ms%3600000/60000);txt('timer',days+'d '+hours+'h '+minutes+'m remaining');}
+async function load(){
+ try{
+  if(!tg||!tg.initData){note.textContent='Open this page inside Telegram to view your personal status.';txt('status','Telegram authentication required');return;}
+  tg.ready&&tg.ready();
+  var response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  var result=await response.json();if(!response.ok)throw Error(result.error||'Status unavailable');
+  var titles={safe:'🟢 BADGE SAFE',warning:'🟡 7-DAY WARNING',danger:'🔴 48-HOUR DANGER',expired:'🔴 INACTIVITY LIMIT REACHED',upcoming:'🟢 MONITORING STARTS DEC 1','no-badge':'NO GREEN BADGE'};
+  document.getElementById('badge-card').className='card '+result.stage;
+  txt('status',titles[result.stage]||'Badge Status');txt('last',nice(result.lastQualifiedActivityAt));
+  if(result.hasBadge&&result.deadline){refreshClock(result.deadline);setInterval(function(){refreshClock(result.deadline)},60000)}
+  else txt('timer',result.hasBadge?'Monitoring begins December 1':'No active badge');
+  note.textContent=result.hasBadge?'Continue mining or completing eligible tasks to protect your badge.':'You do not currently hold an EARLY ACCESS badge.';
+ }catch(e){note.textContent=String(e.message||e);txt('status','Unable to load badge status')}
+}
+load();
+})();
+</script></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' } });
+}
