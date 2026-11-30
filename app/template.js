@@ -5,21 +5,8 @@
  * GITHUB PATH: app/template.js
  * BRANCH: cloudflare-migration
  *
- * This complete replacement PRESERVES the original Telegram native home-screen
- * button beside TOP 20, and adds the independent Article task beside the
- * existing YouTube daily task without modifying the large app/page.js file.
- *
- * REQUIRED SERVER SETUP (already completed separately):
- *   POST /api/tasks/article/route.js
- *   Supabase RPC apex_claim_article_task + users.article_last_claim_date
- *   Cloudflare variable DAILY_APXN_ARTICLE_URL
- *
- * Once per UTC day, APXN grants 50 POINTS only when the server confirms the
- * claim. Opening an article is not proof of reading it. The 3-step UI uses
- * GO -> CONFIRM -> CONFIRM AGAIN, as with existing social tasks.
- *
- * IMPORTANT: Paste this complete source in GitHub as app/template.js.
- * Do NOT name the GitHub file .txt and do NOT edit app/page.js.
+ * Preserves the Telegram native home-screen shortcut and daily APXN article task.
+ * Adds the independent December 2026 badge UI loader; does not modify app/page.js.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,8 +53,6 @@ function OldBrowserShortcutHelp() {
   );
 }
 
-// Validate even though the server already restricts links to apxn.network.
-// This prevents accidental opening of unexpected URLs from malformed data.
 function isOfficialArticleUrl(value) {
   if (typeof value !== "string") return false;
   try {
@@ -116,8 +101,6 @@ function DailyArticleTask() {
       setUrl(validUrl);
       setDone(Boolean(data.articleDone));
       setToday(data.today || "");
-      // Do not reset GO -> CONFIRM when returning from the article.
-      // Reset only on a new UTC day, a changed article, or a completed claim.
       if ((previousDay.current && previousDay.current !== data.today) ||
           (previousUrl.current && previousUrl.current !== validUrl) ||
           data.articleDone) {
@@ -143,8 +126,6 @@ function DailyArticleTask() {
         void loadArticleStatus(controller.signal);
       }
     };
-    // After opening a link in the external browser, refresh the status when
-    // users return. This also catches changes made in Cloudflare.
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       controller.abort();
@@ -152,7 +133,6 @@ function DailyArticleTask() {
     };
   }, [loadArticleStatus]);
 
-  // Long-running Mini Apps should reset their daily status at UTC midnight.
   useEffect(() => {
     if (!today) return;
     const timer = window.setInterval(() => {
@@ -273,6 +253,20 @@ function DailyArticleTask() {
   );
 }
 
+// December 2026 icons loader. The actual UI is supplied by the separate GET route.
+function APXNBadgeDecemberLoader() {
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "/api/apxn-december-badge";
+    script.async = true;
+    document.body.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, []);
+  return null;
+}
+
 export default function APXNHomeScreenTemplate({ children }) {
   const [oldShortcut, setOldShortcut] = useState(false);
   const [ready, setReady] = useState(false);
@@ -288,7 +282,6 @@ export default function APXNHomeScreenTemplate({ children }) {
     setReady(true);
   }, []);
 
-  // Subscribe to Telegram's real home-screen status notifications.
   useEffect(() => {
     if (!ready || oldShortcut) return;
     const tg = window.Telegram?.WebApp;
@@ -316,8 +309,6 @@ export default function APXNHomeScreenTemplate({ children }) {
     };
   }, [ready, oldShortcut]);
 
-  // The existing TOP 20 button and YouTube daily task are in app/page.js.
-  // Add portal hosts only as needed, without modifying that large file.
   useEffect(() => {
     if (!ready || oldShortcut) return;
     let active = true;
@@ -329,7 +320,6 @@ export default function APXNHomeScreenTemplate({ children }) {
     function placeButtons() {
       if (!active) return;
 
-      // Preserve the original phone button next to TOP 20.
       const oldHome = document.getElementById(HOME_HOST_ID);
       if (oldHome?.isConnected) {
         homeAnchor = oldHome;
@@ -356,7 +346,6 @@ export default function APXNHomeScreenTemplate({ children }) {
         }
       }
 
-      // Match the actual existing Daily Tasks heading, not our new card.
       const oldArticle = document.getElementById(ARTICLE_HOST_ID);
       if (oldArticle?.isConnected) {
         articleAnchor = oldArticle;
@@ -434,7 +423,7 @@ export default function APXNHomeScreenTemplate({ children }) {
 
     try {
       tg.addToHomeScreen();
-      setStatus("Follow Telegram's confirmation. The APXN shortcut will open the Mini App in Telegram.");
+      setStatus("Follow Telegram's confirmation. The APXN shortcut will open the Mini App in Telegram, where your existing account and mining work.");
     } catch (error) {
       console.error("APXN native home-screen shortcut failed:", error);
       setStatus("Telegram couldn't start the home-screen flow. Update Telegram and try again.");
@@ -446,6 +435,7 @@ export default function APXNHomeScreenTemplate({ children }) {
   return (
     <>
       {children}
+      {ready && !oldShortcut && <APXNBadgeDecemberLoader />}
       {homeHost && createPortal(
         <button
           type="button"
@@ -512,4 +502,3 @@ export default function APXNHomeScreenTemplate({ children }) {
     </>
   );
 }
-
