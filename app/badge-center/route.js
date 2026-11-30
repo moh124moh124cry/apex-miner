@@ -1,4 +1,4 @@
-// APEX NETWORK (APXN) — Independent badge status and market preview
+// APEX NETWORK (APXN) — Badge status, market preview, and purchase benefits
 // NEW GITHUB PATH: app/badge-center/route.js
 // BRANCH: cloudflare-migration
 // This is ONE new route file. Does not modify app/page.js or app/template.js.
@@ -7,6 +7,9 @@
 // IMPORTANT: Market checkout is intentionally disabled until payment fulfillment,
 // atomic auction inventory, and scheduled badge expiry are installed securely.
 // This module is read-only; it NEVER removes badges, changes speeds, or charges Stars.
+// When payment settlement is wired later, the following perks require atomic server-side fulfillment.
+// KYC refers ONLY to APXN membership and loyalty; NO identity documents are required.
+// Do not treat the following planned benefits as already credited or activated.
 
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../lib/supabase-admin';
@@ -132,6 +135,11 @@ h1{font-size:25px;margin:12px 0 8px}.muted{color:#a5b2cd;font-size:13px;line-hei
 button{border:0;border-radius:15px;padding:15px;width:100%;font-size:16px;font-weight:800;background:linear-gradient(100deg,#17a977,#713bea);color:white}
 button:disabled{background:#29324c;color:#a9b2c9;cursor:not-allowed}
 .msg{margin-top:14px;text-align:center;color:#b7c5e4;font-size:13px;line-height:1.6}
+.perks-title{color:#8fffd0;font-size:16px;margin:20px 0 10px}
+.perks{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.perks li{background:#112445;border:1px solid #294c69;padding:10px;border-radius:12px;font-size:12.5px;line-height:1.55;color:#e8f4ff}
+.perks strong{color:#fff}.footnote{font-size:11px;line-height:1.6;color:#aebedd;margin:14px 0 2px}
+.info{border-left:3px solid #1fc878;padding-left:9px;color:#c6f9da;font-size:12px;line-height:1.6}
 </style><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body><main>
 <header class="top"><div class="brand">APEX NETWORK (APXN)</div><h1>🛡️ Green Badge Center</h1><div class="muted">Your EARLY ACCESS status and recovered badge marketplace</div></header>
 <section id="badge-card" class="card safe"><img class="badge" src="${BADGE_IMAGE}" alt="APXN Green EARLY ACCESS Badge"><div id="status" class="status">Checking your badge…</div>
@@ -140,10 +148,25 @@ button:disabled{background:#29324c;color:#a9b2c9;cursor:not-allowed}
 <div class="line"><span>Inactivity limit</span><strong>14 days</strong></div>
 <div class="line"><span>Monitoring starts</span><strong>December 1, 2026 (UTC)</strong></div>
 <p class="muted">Mining and eligible completed tasks count as activity. Yellow after 7 days; red when 48 hours remain.</p></section>
-<section class="card"><h2>🏆 Recovered Badge Market</h2><p class="muted">Recovered EARLY ACCESS badges, when the official marketplace is activated.</p>
-<div class="line"><span>Badges available</span><strong id="stock">Not launched</strong></div>
-<div class="price">⭐ 300 Stars</div><button type="button" disabled title="Checkout is not activated">BUY BADGE — COMING SOON</button>
-<p class="msg">The purchase button is disabled until secure Telegram Stars payment confirmation and automatic badge delivery are connected.</p></section>
+<section class="card" id="market"><h2>🏆 Recovered Badge Market</h2>
+<p class="muted">Recovered EARLY ACCESS Badges will be offered at a fixed price once secure Telegram Stars checkout and automatic delivery are activated.</p>
+<div class="line"><span>Available recovered badges</span><strong id="stock">Not launched</strong></div>
+<div class="price">⭐ 300 Telegram Stars</div>
+<h3 class="perks-title">💚 Your Green Badge Benefits</h3>
+<ul class="perks">
+<li>✅ <strong>Automatic KYC Loyalty &amp; Commitment Activation</strong> — APXN membership verification is activated with confirmed eligible badge purchase. <strong>No ID, passport, or personal identity check.</strong></li>
+<li>✅ <strong>+20,000 Verified APXN Points</strong> — one-time KYC membership benefit, applied only once per eligible account under the program rules.</li>
+<li>✅ <strong>Up to 200 APXN Airdrop Eligibility</strong> — 100 APXN in Airdrop 1 and 100 APXN in Airdrop 2, subject to the official eligibility rules and claim schedules.</li>
+<li>✅ <strong>50% Verified Balance Unlock</strong> — eligible access to unlock 50% of Verified APXN Points according to the pre-listing program.</li>
+<li>✅ <strong>Final Pre-Listing Withdrawal Level Eligibility</strong> — participation in the final pre-listing withdrawal eligibility system, according to official level rules.</li>
+<li>✅ <strong>+0.005 APXN Points / sec Personal Mining Speed</strong> — additional to the original 0.00025 Points/sec. Referral rewards continue to use only the original 0.00025 base speed.</li>
+<li>✅ <strong>Up to 60% APXN Pre-Listing Withdrawal Privilege</strong> — for eligible Green Badge holders at Levels 1–5, subject to their allocations and official withdrawal rules.</li>
+</ul>
+<p class="info">🛡️ Keep the badge active: mining or completing an eligible task protects your badge. Inactivity tracking begins December 1, 2026; recovery can first occur after 14 consecutive inactive days.</p>
+<p class="footnote">A badge purchase does not mean the airdrop tokens are immediately issued or withdrawable. Token claims and withdrawal windows follow the official roadmap. These are planned purchase privileges; real crediting is not active in this preview.</p>
+<button type="button" disabled aria-disabled="true" title="Payment and badge fulfillment are not yet active">BUY BADGE — 300 STARS (COMING SOON)</button>
+<p class="msg">Checkout is disabled until Telegram confirms payment and an atomic server-side process transfers a recovered badge and activates the applicable benefits. No Stars can be charged from this page yet.</p>
+</section>
 <p class="msg" id="notice" role="status">Opening inside Telegram is required to check your account.</p>
 </main><script>
 (function(){
