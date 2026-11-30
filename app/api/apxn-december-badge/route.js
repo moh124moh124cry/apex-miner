@@ -1,38 +1,4 @@
-APEX NETWORK (APXN) — DECEMBER 2026 BADGE UPDATE
 
-GITHUB BRANCH: cloudflare-migration
-NEW FILE PATH: app/api/apxn-december-badge/route.js
-
-INSTALLATION (ONLY ONE NEW CODE FILE; NEVER MODIFY app/page.js)
-1. Create a NEW FILE in GitHub: app/api/apxn-december-badge/route.js
-2. Copy ONLY the JavaScript source after the line === BEGIN ROUTE.JS ===
-3. Open the EXISTING GitHub file app/template.js and ADD ONE LINE after {children} inside its final return fragment:
-
-<APXNBadgeDecemberLoader />
-
-4. In the same app/template.js file, ADD the following loader function ABOVE its export default function APXNHomeScreenTemplate({ children }) line:
-
-function APXNBadgeDecemberLoader() {
-  useEffect(() => {
-    const script = document.createElement('script');
-    script.src = '/api/apxn-december-badge';
-    script.async = true;
-    document.body.appendChild(script);
-    return () => { script.remove(); };
-  }, []);
-  return null;
-}
-
-NOTE: app/template.js ALREADY IMPORTS useEffect, so no import needed.
-NO CHANGE to app/page.js. No additional component file.
-This route handles POST (Telegram user status + stock) and GET (UI script) in one new file.
-The Supabase migration was applied and independently verified in the connected project.
-
-IMPORTANT: The existing React mining number/total UI does not yet include the green badge bonus in its original React counter. The green +0.005 badge rate is shown separately. Backend pays the bonus on mining settlement; actual new balance may be visible after the next fresh server read.
-
-IMPORTANT: Telegram Stars BUY button remains DISABLED. Payment fulfillment is not installed; do NOT enable or claim payments are live.
-
-=== BEGIN ROUTE.JS ===
 // FILE: app/api/apxn-december-badge/route.js
 // Read-only authenticated API. Never accepts purchases/payments here.
 import { NextResponse } from 'next/server';
