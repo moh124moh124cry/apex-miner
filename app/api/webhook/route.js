@@ -244,7 +244,31 @@ function createAllowedPrefixRule(rawPrefix) {
   };
 }
 
-const allowedLinkPrefixRules = rawAllowedLinkPrefixes
+// Identify the official public Indonesian group by its Telegram username.
+// No new environment variables or webhook are required.
+function isIndonesiaCommunity(ctx) {
+  return ['group', 'supergroup'].includes(ctx?.chat?.type) &&
+    String(ctx.chat.username || '').toLowerCase() === 'apexnetworkindonesia';
+}
+
+const indonesiaOfficialLinkRules = [
+  'https://apxn.network',
+  'https://t.me/ApxMinerBot',
+  'https://t.me/ApexMiner_Official',
+  'https://t.me/ApexMinerGroup',
+  'https://t.me/ApexNetworkIndonesia',
+  'https://t.me/apxnbsc',
+  'https://x.com/ApexNetworkApp',
+  'https://x.com/apxnbsc',
+  'https://twitter.com/ApexNetworkApp',
+  'https://twitter.com/apxnbsc',
+  'https://youtube.com/@apexnetworkapxn',
+].map(createAllowedPrefixRule).filter(Boolean);
+
+const allowedLinkPrefixRules = [
+  ...rawAllowedLinkPrefixes,
+  'https://t.me/ApexNetworkIndonesia',
+]
   .map(createAllowedPrefixRule)
   .filter(Boolean);
 
@@ -388,10 +412,18 @@ function isAllowedUrl(rawUrl) {
   );
 }
 
-function containsUnauthorizedLink(message) {
+function containsUnauthorizedLink(message, ctx) {
   const urls = extractUrls(message);
 
   if (urls.length === 0) return false;
+
+  // Keep the existing environment-based rules for the main group.
+  // In Indonesia, only the official APXN links above are permitted.
+  if (isIndonesiaCommunity(ctx)) {
+    return urls.some((url) => !indonesiaOfficialLinkRules.some(
+      (rule) => matchesAllowedPrefix(url, rule)
+    ));
+  }
 
   if (
     allowedLinkPrefixRules.length === 0 &&
@@ -697,6 +729,17 @@ bot.command('start', async (ctx) => {
 
 bot.command('rules', async (ctx) => {
   try {
+    if (isIndonesiaCommunity(ctx)) {
+      await ctx.reply(
+        '📌 Peraturan Komunitas Apex Network Indonesia\n\n' +
+        '1. Dilarang spam atau mengirim pesan berulang.\n' +
+        '2. Dilarang membagikan tautan atau iklan yang tidak resmi.\n' +
+        '3. Jangan pernah membagikan seed phrase atau private key.\n' +
+        '4. Hormati anggota dan moderator.\n' +
+        '5. Admin resmi tidak akan pernah meminta private key dompet Anda.'
+      );
+      return;
+    }
     await ctx.reply(
       '📌 Apex Network Community Rules\n\n' +
         '1. No spam or repeated messages.\n' +
@@ -778,6 +821,19 @@ bot.on('new_chat_members', async (ctx) => {
 
     if (names.length === 0) return;
 
+    if (isIndonesiaCommunity(ctx)) {
+      await ctx.reply(
+        '👋 Selamat datang, ' + names.join(' dan ') + '!\n\n' +
+        'Selamat datang di komunitas resmi Apex Network Indonesia 🇮🇩🚀\n' +
+        'Mohon patuhi peraturan komunitas.\n\n' +
+        '🔒 Jangan pernah membagikan seed phrase atau private key.\n' +
+        '📌 Tautan tidak resmi, iklan, dan spam akan dihapus secara otomatis.\n\n' +
+        'Gunakan /rules untuk melihat peraturan komunitas.',
+        { link_preview_options: { is_disabled: true } }
+      );
+      return;
+    }
+
     await ctx.reply(
       '👋 Welcome ' + names.join(' and ') + '!\n\n' +
         'Welcome to the Apex Network community 🚀\n' +
@@ -826,7 +882,7 @@ bot.on('message', async (ctx) => {
 
     // Unauthorized links: DELETE ONLY. No mute, no ban,
     // and no violation counter.
-    if (containsUnauthorizedLink(message)) {
+    if (containsUnauthorizedLink(message, ctx)) {
       if (!(await isAdmin(ctx))) {
         await safeDelete(ctx);
 
@@ -882,6 +938,24 @@ bot.on('message', async (ctx) => {
         }
       }
     }
+  }
+});
+
+// In the Indonesian community, check edits as well as new messages.
+// This prevents an unauthorized link being added after a message is sent.
+bot.on('edited_message', async (ctx) => {
+  try {
+    if (!isIndonesiaCommunity(ctx)) return;
+    const message = ctx.editedMessage;
+    if (!message || !ctx.from || message.is_automatic_forward === true) return;
+    if (containsUnauthorizedLink(message, ctx) && !(await isAdmin(ctx))) {
+      await ctx.telegram.callApi('deleteMessage', {
+        chat_id: ctx.chat.id,
+        message_id: message.message_id,
+      });
+    }
+  } catch (error) {
+    console.error('Indonesia edited message moderation error:', error);
   }
 });
 
