@@ -1,11 +1,13 @@
 import { validateTelegramInitData } from '../lib/telegram-auth.js';
 import { supabaseAdmin } from '../lib/supabase-admin.js';
+import { refreshAmbassador } from '../lib/apxn-ambassador.js';
 
 const SIZE = 64, MAX_BYTES = 2 * 1024 * 1024;
 const attempts = new Map();
 const references = new WeakMap();
 const verifiedPhotos = new Map();
 const RETRY_MS = 3000;
+const AUTO_RETRY_MS = 30000;
 const VERIFY_BUDGET_MS = 6000;
 const PHOTO_CACHE_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 2000;
@@ -145,6 +147,12 @@ export async function currentPhoto(token,id,signal) {
     return {...chat.photo,source:'chat'};
   }
   const list=await telegram(token,'getUserProfilePhotos',{user_id:Number(id),offset:0,limit:1},signal);
+  // A successful private getChat without a photo AND a successful empty
+  // profile-photo list confirm that the required visible logo is absent.
+  // Privacy hiding has the same eligibility effect as removing the logo.
+  if(list?.total_count===0 && Array.isArray(list.photos) && list.photos.length===0) {
+    return {source:'confirmed_no_visible_photo'};
+  }
   const sizes=Array.isArray(list?.photos?.[0])?list.photos[0].filter(p=>
     typeof p?.file_id==='string'&&p.file_id.length>0&&Number.isFinite(p.width)&&Number.isFinite(p.height)&&p.width>0&&p.height>0):[];
   if(!sizes.length)throw new PhotoCheckError('PHOTO_NOT_VISIBLE');
@@ -155,16 +163,16 @@ export async function currentPhoto(token,id,signal) {
 }
 async function observe(id,env,request,signal) {
   const token=process.env.BOT_TOKEN||env.BOT_TOKEN;
-  if(!token||!env.IMAGES||!env.ASSETS)throw new PhotoCheckError('SERVICE_CONFIG');
-  const refPromise=reference(env,request);
-  refPromise.catch(()=>{});
+  if(!token)throw new PhotoCheckError('SERVICE_CONFIG');
   const photo=await currentPhoto(token,id,signal);
+  if(photo.source==='confirmed_no_visible_photo')return false;
+  if(!env.IMAGES||!env.ASSETS)throw new PhotoCheckError('SERVICE_CONFIG');
   const unique=photo.big_file_unique_id;
   const key=typeof unique==='string'&&unique.length<=256 ? unique : null;
   // Always fetch the current visible photo identity before using cached matches.
   if(key && (verifiedPhotos.get(key)||0)>now())return true;
   const firstId=photo.small_file_id||photo.big_file_id;
-  const [ref,small]=await Promise.all([refPromise,getPhotoPixels(token,firstId,env,signal)]);
+  const [ref,small]=await Promise.all([reference(env,request),getPhotoPixels(token,firstId,env,signal)]);
   const smallMatch=compareLogo(ref,small);
   let match=smallMatch;
   if(match!==true) {
@@ -191,19 +199,20 @@ async function sync(id,matches=null,observed=null,activate=false) {
   const {data,error}=await supabaseAdmin.rpc('apxn_photo_sync',{p_id:id,p_matches:matches,p_observed_at:observed,p_activate:activate});
   if(error||!data)throw Error('Photo service unavailable');return data;
 }
-async function refresh(id,activate,env,request) {
+async function refresh(id,manual,env,request) {
   const current=await sync(id);
-  const due=current.active&&Date.parse(current.verifiedUntil||'')<=now();
-  if(!activate&&!due)return current;
   const t=now();
-  if(inFlight.has(id)||t-Date.parse(current.checkedAt||'')<RETRY_MS || (attempts.get(id)||0)>t-RETRY_MS)return {...current,photoMessage:'Please wait 3 seconds before verifying again.'};
-  if(attempts.size>=5000){for(const [k,v] of attempts)if(v<t-RETRY_MS)attempts.delete(k);if(attempts.size>=5000)return {...current,photoMessage:'Try again later.'};}
+  const wait=manual?RETRY_MS:AUTO_RETRY_MS;
+  // Automatic checks include inactive accounts so new logos are activated.
+  // Never reset the database's one-time reward flag.
+  if(inFlight.has(id)||t-Date.parse(current.checkedAt||'')<wait || (attempts.get(id)||0)>t-wait)return manual?{...current,photoMessage:'Please wait 3 seconds before verifying again.'}:current;
+  if(attempts.size>=5000){for(const [k,v] of attempts)if(v<t-AUTO_RETRY_MS)attempts.delete(k);if(attempts.size>=5000)return {...current,photoMessage:'Try again later.'};}
   attempts.set(id,t); inFlight.add(id);
   try {
     const matches=await deadline(signal=>observe(id,env,request,signal));
     if(matches===null)return {...current,photoMessage:'Logo match uncertain. Use the original APXN logo without editing or zooming. No credited rewards removed.'};
-    const status=await sync(id,matches,new Date(t).toISOString(),activate);
-    return {...status,photoMessage:status.reviewNeeded||(!status.active&&Number(status.credited)>0)?'Balance review required.':matches&&status.active?'APXN profile picture verified!':matches?'Unable to activate.':'Set the official APXN logo as your current photo.'};
+    const status=await sync(id,matches,new Date(t).toISOString(),true);
+    return {...status,photoMessage:status.reviewNeeded||(!status.active&&Number(status.credited)>0)?'Balance review required.':matches&&status.active?'APXN profile picture verified!':matches?'Unable to activate.':current.active||Number(current.credited)>0?'APXN photo no longer eligible. Conditional photo rewards revoked.':'Set the official APXN logo as your current photo.'};
   } catch (e) {
     const code=e instanceof PhotoCheckError ? e.stage : 'REWARD_SYNC';
     // Only safe stage labels: no bot tokens, URLs, IDs, or profile bytes.
@@ -221,7 +230,12 @@ export async function photoMiddleware(request,env,ctx,handler) {
   let body,id;
   try{body=await request.clone().json();id=String(validateTelegramInitData(body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
   let photo;
-  try{photo=await refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request);}catch{console.warn('APXN photo verification: STATUS_SYNC');photo=null;}
+  // The ambassador route already refreshes the name on every status request.
+  // Mining endpoints must check it too, before their balance settlement.
+  // Keep the name and photo failures independent.
+  const nameCheck=path==='/api/ambassador'?Promise.resolve():refreshAmbassador(id,true).catch(()=>{console.warn('APXN name verification unavailable');});
+  const photoCheck=refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request).then(value=>{photo=value;}).catch(()=>{console.warn('APXN photo verification: STATUS_SYNC');photo=null;});
+  await Promise.all([nameCheck,photoCheck]);
   const response=await handler.fetch(request,env,ctx);
   if(path!=='/api/ambassador'||!response.ok)return response;
   try {
