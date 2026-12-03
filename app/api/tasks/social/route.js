@@ -262,86 +262,67 @@ function isActiveTelegramMember(
   return false;
 }
 
-async function getTelegramChatMember(
-  chatId,
-  userId
-) {
-  const botToken =
-    process.env.BOT_TOKEN;
+class TelegramMembershipError extends Error {
+  constructor(reason, httpStatus, telegramErrorCode) {
+    super('Telegram membership verification failed');
+    this.reason = reason;
+    this.httpStatus = Number.isInteger(httpStatus) ? httpStatus : undefined;
+    this.telegramErrorCode = Number.isInteger(telegramErrorCode)
+      ? telegramErrorCode
+      : undefined;
+  }
+}
+
+async function getTelegramChatMember(chatId, userId) {
+  const botToken = process.env.BOT_TOKEN;
 
   if (!botToken) {
-    throw new Error(
-      'Missing BOT_TOKEN'
-    );
+    throw new TelegramMembershipError('missing_bot_token');
   }
 
-  const controller =
-    new AbortController();
-
-  const timeout =
-    setTimeout(
-      () => {
-        controller.abort();
-      },
-      8000
-    );
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
 
   try {
-    const telegramResponse =
-      await fetch(
+    let telegramResponse;
+    try {
+      telegramResponse = await fetch(
         `https://api.telegram.org/bot${botToken}/getChatMember`,
         {
           method: 'POST',
-
-          headers: {
-            'Content-Type':
-              'application/json',
-          },
-
-          body:
-            JSON.stringify({
-              chat_id:
-                chatId,
-
-              user_id:
-                userId,
-            }),
-
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, user_id: userId }),
           cache: 'no-store',
-
-          signal:
-            controller.signal,
+          signal: controller.signal,
         }
       );
-
-    let telegramData =
-      null;
-
-    try {
-      telegramData =
-        await telegramResponse
-          .json();
     } catch {
-      telegramData =
-        null;
+      throw new TelegramMembershipError(
+        controller.signal.aborted ? 'timeout' : 'network_error'
+      );
     }
 
-    if (
-      !telegramResponse.ok ||
-      !telegramData?.ok ||
-      !telegramData?.result
-    ) {
-      throw new Error(
-        'Telegram membership verification failed'
+    let telegramData;
+    try {
+      telegramData = await telegramResponse.json();
+    } catch {
+      throw new TelegramMembershipError(
+        controller.signal.aborted ? 'timeout' : 'invalid_response',
+        telegramResponse.status
+      );
+    }
+
+    if (!telegramResponse.ok || !telegramData?.ok || !telegramData?.result) {
+      throw new TelegramMembershipError(
+        'telegram_api_error',
+        telegramResponse.status,
+        telegramData?.error_code
       );
     }
 
     return telegramData.result;
-
   } finally {
-    clearTimeout(
-      timeout
-    );
+    clearTimeout(timeout);
   }
 }
 
@@ -696,15 +677,19 @@ export async function POST(
           gateKey
         );
 
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'Unknown error';
-
-        console.error(
-          'Telegram membership verification error:',
-          message
-        );
+        // Log only fixed categories and numeric status codes, never
+        // Telegram response text, request data, or credentials.
+        const failure = error instanceof TelegramMembershipError ? error : null;
+        console.error('APXN_TELEGRAM_MEMBERSHIP_FAILURE', {
+          task,
+          reason: failure ? failure.reason : 'unexpected_error',
+          ...(failure?.httpStatus !== undefined && {
+            http_status: failure.httpStatus,
+          }),
+          ...(failure?.telegramErrorCode !== undefined && {
+            telegram_error_code: failure.telegramErrorCode,
+          }),
+        });
 
         // Never award points if Telegram
         // membership cannot be verified.
