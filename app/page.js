@@ -4200,20 +4200,18 @@ export default function Home() {
       return;
     }
 
-    if (
-      typeof window.show_11803132 !==
-      'function'
-    ) {
-      alert(
-        '⚠️ Ad is not ready yet. Please try again in a moment.'
-      );
-      return;
-    }
-
     setIsWatchingBoostAd(true);
+    let adCompletedOrUnavailable = false;
 
     try {
-      await window.show_11803132();
+      // Reuse the same five-second availability check as mining restart.
+      // No feed / SDK unavailable: allow the x3 boost in every country.
+      // Once an ad starts, a skip or rejection must NOT activate the boost.
+      const adAvailable = await prepareMiningRestartAd();
+      if (adAvailable) {
+        await showMiningRestartAdSafely();
+      }
+      adCompletedOrUnavailable = true;
 
       const response = await fetch('/api/ads/boost', {
         method: 'POST',
@@ -4376,7 +4374,9 @@ export default function Home() {
       );
 
       alert(
-        '❌ Ad was not completed. Mining Boost was not activated.'
+        adCompletedOrUnavailable
+          ? '❌ Mining Boost activation failed. Please try again.'
+          : '❌ Ad was not completed. Mining Boost was not activated.'
       );
     } finally {
       setIsWatchingBoostAd(false);
