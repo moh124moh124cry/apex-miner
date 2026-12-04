@@ -997,7 +997,46 @@ function isAllowedUrl(rawUrl) {
   );
 }
 
+// Bot usernames are clickable Telegram destinations, even without t.me.
+// Keep this separate from extractUrls so welcome-name moderation is unchanged.
+function containsUnauthorizedBotMention(message) {
+  const officialBot = 'apxminerbot';
+  const isUnauthorizedBotHandle = (handle) => {
+    const username = String(handle || '').replace(/^@/, '').toLowerCase();
+    return /^[a-z0-9_]{5,32}$/.test(username) &&
+      username.endsWith('bot') && username !== officialBot;
+  };
+
+  const sources = [
+    { text: message?.text || '', entities: message?.entities || [] },
+    { text: message?.caption || '', entities: message?.caption_entities || [] },
+  ];
+
+  for (const { text, entities } of sources) {
+    for (const entity of entities) {
+      if (entity.type === 'mention' &&
+          Number.isInteger(entity.offset) && Number.isInteger(entity.length) &&
+          isUnauthorizedBotHandle(text.slice(entity.offset, entity.offset + entity.length))) {
+        return true;
+      }
+      if (entity.type === 'text_mention' && entity.user?.is_bot === true &&
+          String(entity.user.username || '').toLowerCase() !== officialBot) {
+        return true;
+      }
+    }
+
+    // Fallback for plain text without Telegram mention metadata.
+    // Avoid matching email addresses and URL path segments.
+    const handles = /(?:^|[\s([{<"'“‘:;,!?])@([A-Za-z0-9_]{5,32})(?![A-Za-z0-9_])/gu;
+    for (const match of text.matchAll(handles)) {
+      if (isUnauthorizedBotHandle(match[1])) return true;
+    }
+  }
+  return false;
+}
+
 function containsUnauthorizedLink(message, ctx) {
+  if (containsUnauthorizedBotMention(message)) return true;
   const urls = extractUrls(message);
 
   if (urls.length === 0) return false;
@@ -1507,11 +1546,11 @@ bot.on('message', async (ctx) => {
   }
 });
 
-// In every local community, check edits as well as new messages.
+// In the main group and every local community, check edits too.
 // This prevents an unauthorized link being added after a message is sent.
 bot.on('edited_message', async (ctx) => {
   try {
-    if (!communityInfo(ctx).local) return;
+    if (!['group', 'supergroup'].includes(ctx.chat?.type)) return;
     const message = ctx.editedMessage;
     if (!message || !ctx.from || message.is_automatic_forward === true) return;
     if (containsUnauthorizedLink(message, ctx) && !(await isAdmin(ctx))) {
@@ -1521,7 +1560,7 @@ bot.on('edited_message', async (ctx) => {
       });
     }
   } catch (error) {
-    console.error('Local community edited message moderation error:', error);
+    console.error('Group edited message moderation error:', error);
   }
 });
 
