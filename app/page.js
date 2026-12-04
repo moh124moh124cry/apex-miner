@@ -4031,7 +4031,7 @@ export default function Home() {
     });
   };
 
-  // Existing +150 APXN rewarded-ad task remains unchanged.
+  // Daily +150 APXN task uses the shared five-second ad availability flow.
   const handleWatchAdReward = async () => {
     if (
       !isDataLoaded ||
@@ -4054,22 +4054,18 @@ export default function Home() {
       return;
     }
 
-    if (
-      typeof window.show_11803132 !==
-      'function'
-    ) {
-      alert(
-        '⚠️ Ad is not ready yet. Please try again in a moment.'
-      );
-      return;
-    }
-
     setIsWatchingAd(true);
+    let adCompletedOrUnavailable = false;
 
     try {
-      // Monetag resolves this promise after its rewarded
-      // interstitial flow completes on the client.
-      await window.show_11803132();
+      // Same five-second availability check as restart and x3 boost.
+      // If no ad is available, allow the daily reward in every country.
+      // A visible ad must complete; skip or rejection never grants a reward.
+      const adAvailable = await prepareMiningRestartAd();
+      if (adAvailable) {
+        await showMiningRestartAdSafely();
+      }
+      adCompletedOrUnavailable = true;
 
       const response = await fetch('/api/ads/reward', {
         method: 'POST',
@@ -4168,7 +4164,9 @@ export default function Home() {
       );
 
       alert(
-        '❌ Ad was not completed. No reward was claimed.'
+        adCompletedOrUnavailable
+          ? '❌ Reward claim failed. Please try again.'
+          : '❌ Ad was not completed. No reward was claimed.'
       );
     } finally {
       setIsWatchingAd(false);
