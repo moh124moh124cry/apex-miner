@@ -1,3 +1,4 @@
+import { handleAuto7Payment } from '../../../lib/auto7';
 import { Telegraf } from 'telegraf';
 import { NextResponse } from 'next/server';
 import { registerStarsBoostPaymentHandlers } from '../../../lib/stars-boost-webhook';
@@ -69,6 +70,7 @@ telegramApiPrototype.callApi = async function callApiWithNativeFetch(
 // - successful_payment handling
 // - 10 Stars -> 48H boost -> 10,000 APXN POINTS
 registerStarsBoostPaymentHandlers(bot);
+bot.command('paysupport', (ctx) => ctx.reply('For APXN Stars payment support, contact contact@apxn.network. Never share your Telegram password or wallet recovery phrase.'));
 
 // ======================================================
 // Moderation configuration
@@ -1636,7 +1638,7 @@ export async function POST(req) {
     const body = await req.json();
 
     stage = 'telegraf_handle_update';
-    await bot.handleUpdate(body);
+    if (!(await handleAuto7Payment(body, bot.telegram))) await bot.handleUpdate(body);
 
     return NextResponse.json(
       { message: 'Success' },

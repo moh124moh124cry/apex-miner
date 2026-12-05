@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
+import Auto7Widget from './components/Auto7Widget';
 import StakingWidget from './components/StakingWidget';
 import APXNAmbassadorUpdate, { useAPXNCombinedAmbassador } from './components/APXNAmbassadorUpdate';
 const MINING_SESSION_DURATION_SECONDS = 24 * 60 * 60;
@@ -5251,12 +5252,14 @@ export default function Home() {
               openStarsBoost={() => setShowStarsBoostModal(true)}
             />
 
-            <div className="w-56 h-56 rounded-full p-[4px] bg-gradient-to-b from-yellow-300 via-yellow-500 to-yellow-800 shadow-[0_0_50px_rgba(234,179,8,0.4),inset_0_0_20px_rgba(255,255,255,0.5)] z-10 flex items-center justify-center relative">
+            <div style={{height:"auto",aspectRatio:"1 / 1",maxWidth:"calc(100% - 6.5rem)"}} className="w-56 rounded-full p-[4px] bg-gradient-to-b from-yellow-300 via-yellow-500 to-yellow-800 shadow-[0_0_50px_rgba(234,179,8,0.4),inset_0_0_20px_rgba(255,255,255,0.5)] z-10 flex items-center justify-center relative">
               <div className="w-full h-full rounded-full border-[6px] border-slate-950 overflow-hidden shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] relative">
                  <Image src="/logo2.png" alt="Apex Coin" width={200} height={200} className="w-full h-full object-cover rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-full pointer-events-none"></div>
               </div>
             </div>
+
+            <Auto7Widget />
 
             <button
               type="button"
