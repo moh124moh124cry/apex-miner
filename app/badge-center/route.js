@@ -12,6 +12,7 @@
 // Do not treat the following planned benefits as already credited or activated.
 
 import { NextResponse } from 'next/server';
+import { APXN_LANGUAGES, APXN_RTL } from '../i18n/locales.js';
 import { supabaseAdmin } from '../../lib/supabase-admin';
 import { validateTelegramInitData } from '../../lib/telegram-auth';
 
@@ -170,7 +171,7 @@ button:disabled{background:#29324c;color:#a9b2c9;cursor:not-allowed}
 <p class="msg" id="notice" role="status">Opening inside Telegram is required to check your account.</p>
 </main><script>
 (async function(){
-const supported = new Set('en zh hi es ar fr bn pt id ur ru de ja mr vi te sw ha tr pa tl ta fa ko am th jv it gu kn'.split(' '));
+const supported = new Set(${JSON.stringify(APXN_LANGUAGES.map(([code]) => code))});
 let lang='en', dictionary={};
 try {
   const prior=localStorage.getItem('apxn.ui-language.v1');
@@ -185,7 +186,7 @@ function L(text) {
   return Object.hasOwn(dictionary,key)?dictionary[key]:text;
 }
 document.documentElement.lang=lang;
-document.documentElement.dir=['ar','fa','ur'].includes(lang)?'rtl':'ltr';
+document.documentElement.dir=${JSON.stringify([...APXN_RTL])}.includes(lang)?'rtl':'ltr';
 document.title=L(document.title);
 const walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
 for(let n=walker.nextNode();n;n=walker.nextNode()) {

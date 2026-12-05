@@ -4,7 +4,8 @@ import { APXN_LANGUAGES, APXN_RTL } from '../app/i18n/locales.js';
 
 const assets = new URL('../public/i18n/', import.meta.url);
 const names = APXN_LANGUAGES.map(([code]) => code);
-assert.equal(names.length, 30);
+assert.equal(names.length, 31);
+assert.ok(names.includes('mn'));
 assert.equal(new Set(names).size, names.length);
 assert.equal(names[0], 'en');
 assert.deepEqual([...APXN_RTL].sort(), ['ar', 'fa', 'ur']);
@@ -31,4 +32,4 @@ for (const code of names.slice(1)) {
   const cta = messages['Activate for 20 ⭐'].normalize('NFKC').replace(/[০-৯]/g, digit => String(digit.charCodeAt(0) - 2534));
   assert.ok(/20.*⭐/.test(cta), code + ': checkout price text changed');
 }
-console.log('30 locale choices, ' + keyset.length + ' matched messages per non-English catalog, correct payment label and runtime placeholders');
+console.log(names.length + ' locale choices, ' + keyset.length + ' matched messages per non-English catalog, correct payment label and runtime placeholders');

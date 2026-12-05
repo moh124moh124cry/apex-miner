@@ -6,6 +6,6 @@ export const APXN_LANGUAGES = Object.freeze([
   ['sw','Kiswahili'], ['ha','Hausa'], ['tr','Türkçe'], ['pa','ਪੰਜਾਬੀ'],
   ['tl','Tagalog'], ['ta','தமிழ்'], ['fa','فارسی'], ['ko','한국어'],
   ['am','አማርኛ'], ['th','ไทย'], ['jv','Basa Jawa'], ['it','Italiano'],
-  ['gu','ગુજરાતી'], ['kn','ಕನ್ನಡ'],
+  ['gu','ગુજરાતી'], ['kn','ಕನ್ನಡ'], ['mn','Монгол хэл'],
 ]);
 export const APXN_RTL = new Set(['ar', 'fa', 'ur']);

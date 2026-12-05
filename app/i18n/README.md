@@ -1,7 +1,7 @@
 # APXN interface localization
 
 English is the original source and first-open default. The globe control selects
-one of 30 languages. Only the chosen locale file is downloaded, and the choice
+one of 31 languages. Only the chosen locale file is downloaded, and the choice
 is stored on the device. No user or translation text is sent to a translation API.
 Arabic, Persian and Urdu use right-to-left layout; the approved top-control
 order is kept by the header.
