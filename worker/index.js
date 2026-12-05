@@ -1,4 +1,6 @@
 import handler from 'vinext/server/fetch-handler';
+import { handleChannelRelay } from './channel-relay.js';
+export { APXNChannelRelay } from './channel-relay.js';
 import { photoMiddleware } from './apxn-photo.js';
 import { processTelegramNotifications } from '../lib/telegram-notifications.js';
 
@@ -34,6 +36,8 @@ async function downloadAPXNLogo(request, env) {
 
 export default {
   async fetch(request, env, ctx) {
+    const relay = await handleChannelRelay(request, env);
+    if (relay) return relay;
     if (new URL(request.url).pathname === '/api/apxn-logo-download') {
       return downloadAPXNLogo(request, env);
     }

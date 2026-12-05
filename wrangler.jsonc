@@ -18,6 +18,28 @@
   },
   "images": {
     "binding": "IMAGES"
+  },
+  "ai": {
+    "binding": "APXN_TRANSLATE"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "APXN_CHANNEL_RELAY",
+        "class_name": "APXNChannelRelay"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "apxn-channel-relay-v1",
+      "new_sqlite_classes": [
+        "APXNChannelRelay"
+      ]
+    }
+  ],
+  "vars": {
+    "APXN_CHANNEL_RELAY_ON": "true",
+    "APXN_RELAY_PROBE": "1796470794795:3cff2ce02fcdeb156d7de417edf5b213a1264091cdb3595edfacf223fc0c88d9"
   }
 }
-
