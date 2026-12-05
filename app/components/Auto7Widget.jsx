@@ -58,7 +58,8 @@ export default function Auto7Widget() {
   return <>
     <button type="button" aria-label="Auto 7D" aria-haspopup="dialog"
       onClick={()=>{setMessage('');setOpen(true)}}
-      className="absolute -left-1 top-1/2 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-cyan-400 flex flex-col items-center justify-center text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.26)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#292075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
+      style={{top:"calc(50% - 1rem)"}}
+      className="absolute -left-1 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-cyan-400 flex flex-col items-center justify-center text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.26)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#292075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
       <Robot className="h-6 w-6"/><span className="text-white whitespace-nowrap text-[8px] font-black leading-none pb-0.5">Auto 7D</span>
     </button>
     {open && createPortal(<div className="fixed inset-0 z-[2147483600] flex items-center justify-center bg-slate-950/85 p-4"
