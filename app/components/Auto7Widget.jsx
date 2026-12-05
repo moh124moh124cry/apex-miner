@@ -1,8 +1,11 @@
 'use client';
+import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
+
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 function Robot({className=''}) {
+  const locale = useAPXNLanguage();
   return <svg viewBox="0 0 34 34" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M16 5v5m0-8v.1M5 18H3m25 0h3" />
     <rect x="5" y="10" width="23" height="19" rx="5.5"/>
@@ -19,8 +22,9 @@ async function auto7Request(action) {
   if (!res.ok) throw new Error(data.error||'Auto 7D is temporarily unavailable.');
   return data;
 }
-const displayDate=(v)=>v?new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—';
+const displayDate=(v,locale)=>v?new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—';
 export default function Auto7Widget() {
+  const locale = useAPXNLanguage();
   const [open,setOpen]=useState(false);
   const [details,setDetails]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -65,26 +69,26 @@ export default function Auto7Widget() {
     {open && createPortal(<div className="fixed inset-0 z-[2147483600] flex items-center justify-center bg-slate-950/85 p-4"
        onClick={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
       <section role="dialog" aria-modal="true" aria-labelledby="auto7-title" className="w-full max-w-sm overflow-y-auto rounded-3xl border border-cyan-500/30 bg-slate-900 p-5 text-white shadow-2xl" style={{maxHeight:'min(86vh,48rem)'}}>
-        <button type="button" onClick={()=>setOpen(false)} aria-label="Close Auto 7D" className="float-right rounded-lg px-3 py-1 text-xl text-slate-300" autoFocus>×</button>
+        <button type="button" onClick={()=>setOpen(false)} aria-label={apText("Close Auto 7D")} className="float-right rounded-lg px-3 py-1 text-xl text-slate-300" autoFocus>×</button>
         <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full border-2 border-cyan-400 bg-gradient-to-br from-sky-800 to-indigo-900 text-cyan-200"><Robot className="h-8 w-8"/></div>
         <h2 id="auto7-title" className="text-center text-2xl font-black">Auto 7D</h2>
-        <p className="mt-1 text-center text-sm text-slate-300">7 days · One-time payment · No auto-renewal</p>
+        <p className="mt-1 text-center text-sm text-slate-300">{apText("7 days · One-time payment · No auto-renewal")}</p>
         <div className="mt-4 space-y-3 text-sm text-slate-200">
-          <p><strong className="text-cyan-200">Automatic mining restarts:</strong> collects completed sessions and starts the next one, even when the app is closed. Mining speed stays unchanged.</p>
-          <p><strong className="text-cyan-200">Daily Check-In:</strong> checks in once per day, up to 7 days. You receive the normal reward when eligible.</p>
-          <p><strong className="text-emerald-300">Green Badge:</strong> completed auto restarts and check-ins count as activity and help you keep your existing badge and its airdrop benefits. All other badge and airdrop eligibility rules still apply.</p>
-          <p className="text-xs text-slate-400">Does not grant or restore a badge. Social tasks, Staking, and X3 are unchanged.</p>
+          <p><strong className="text-cyan-200">{apText("Automatic mining restarts:")}</strong>{" " + apText("collects completed sessions and starts the next one, even when the app is closed. Mining speed stays unchanged.")}</p>
+          <p><strong className="text-cyan-200">{apText("Daily Check-In:")}</strong>{" " + apText("checks in once per day, up to 7 days. You receive the normal reward when eligible.")}</p>
+          <p><strong className="text-emerald-300">{apText("Green Badge:")}</strong>{" " + apText("completed auto restarts and check-ins count as activity and help you keep your existing badge and its airdrop benefits. All other badge and airdrop eligibility rules still apply.")}</p>
+          <p className="text-xs text-slate-400">{apText("Does not grant or restore a badge. Social tasks, Staking, and X3 are unchanged.")}</p>
         </div>
         {details?.active ? <div className="mt-4 rounded-xl border border-emerald-600/30 bg-emerald-950/50 p-3 text-center">
-          <strong className="text-emerald-300">Active</strong>
-          <p className="text-sm text-slate-200">Ends: {displayDate(details.endsAt)}</p>
-          {details.lastActivityAt && <p className="text-xs text-slate-300">Last auto activity: {displayDate(details.lastActivityAt)}</p>}
+          <strong className="text-emerald-300">{apText("Active")}</strong>
+          <p className="text-sm text-slate-200">{apText("Ends:") + " "}{displayDate(details.endsAt,locale)}</p>
+          {details.lastActivityAt && <p className="text-xs text-slate-300">{apText("Last auto activity:") + " "}{displayDate(details.lastActivityAt,locale)}</p>}
         </div> : <button type="button" onClick={buy} disabled={busy||!details?.available}
            className="mt-4 w-full rounded-xl bg-cyan-400 px-4 py-3 font-black text-slate-950 disabled:bg-slate-700 disabled:text-slate-300">
-          {busy?'Please wait…':!details?'Checking availability…':details.available?'Activate for 20 ⭐':'Temporarily unavailable'}
+          {busy?apText('Please wait…'):!details?apText('Checking availability…'):details.available?apText('Activate for 20 ⭐'):apText('Temporarily unavailable')}
         </button>}
-        <p aria-live="polite" className="mt-2 text-sm text-amber-200">{message}</p>
-        <p className="mt-2 text-center text-xs text-slate-400">Payment support: contact@apxn.network</p>
+        <p aria-live="polite" className="mt-2 text-sm text-amber-200">{apText(message)}</p>
+        <p className="mt-2 text-center text-xs text-slate-400">{apText("Payment support: contact@apxn.network")}</p>
       </section>
     </div>,document.body)}
   </>;

@@ -169,16 +169,42 @@ button:disabled{background:#29324c;color:#a9b2c9;cursor:not-allowed}
 </section>
 <p class="msg" id="notice" role="status">Opening inside Telegram is required to check your account.</p>
 </main><script>
-(function(){
+(async function(){
+const supported = new Set('en zh hi es ar fr bn pt id ur ru de ja mr vi te sw ha tr pa tl ta fa ko am th jv it gu kn'.split(' '));
+let lang='en', dictionary={};
+try {
+  const prior=localStorage.getItem('apxn.ui-language.v1');
+  if(prior && prior!=='en' && supported.has(prior)){
+    const response=await fetch('/i18n/'+prior+'.json',{cache:'force-cache'});
+    if(response.ok){ dictionary=await response.json();lang=prior; }
+  }
+} catch {}
+function L(text) {
+  if(typeof text!=='string')return text;
+  const key=text.trim().replace(/\\s+/g,' ');
+  return Object.hasOwn(dictionary,key)?dictionary[key]:text;
+}
+document.documentElement.lang=lang;
+document.documentElement.dir=['ar','fa','ur'].includes(lang)?'rtl':'ltr';
+document.title=L(document.title);
+const walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
+for(let n=walker.nextNode();n;n=walker.nextNode()) {
+  const prev=n.textContent;
+  const mapped=L(prev);
+  if(mapped!==prev) n.textContent=(prev.match(/^\\s*/)[0])+mapped+(prev.match(/\\s*$/)[0]);
+}
+document.querySelectorAll('main [alt],main [title]').forEach(el=>['alt','title'].forEach(key=>{
+  if(el.hasAttribute(key))el.setAttribute(key,L(el.getAttribute(key)));
+}));
 var endpoint = location.pathname;
 var note=document.getElementById('notice');
 var tg=window.Telegram&&window.Telegram.WebApp;
-function txt(id,value){document.getElementById(id).textContent=value;}
-function nice(iso){if(!iso)return 'Not recorded';var d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleString():'Not recorded';}
+function txt(id,value){document.getElementById(id).textContent=L(value);}
+function nice(iso){if(!iso)return 'Not recorded';var d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleString(lang):'Not recorded';}
 function refreshClock(deadline){var ms=Math.max(0,new Date(deadline).getTime()-Date.now());var days=Math.floor(ms/86400000);var hours=Math.floor(ms%86400000/3600000);var minutes=Math.floor(ms%3600000/60000);txt('timer',days+'d '+hours+'h '+minutes+'m remaining');}
 async function load(){
  try{
-  if(!tg||!tg.initData){note.textContent='Open this page inside Telegram to view your personal status.';txt('status','Telegram authentication required');return;}
+  if(!tg||!tg.initData){note.textContent=L('Open this page inside Telegram to view your personal status.');txt('status','Telegram authentication required');return;}
   tg.ready&&tg.ready();
   var response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
   var result=await response.json();if(!response.ok)throw Error(result.error||'Status unavailable');
@@ -187,8 +213,8 @@ async function load(){
   txt('status',titles[result.stage]||'Badge Status');txt('last',nice(result.lastQualifiedActivityAt));
   if(result.hasBadge&&result.deadline){refreshClock(result.deadline);setInterval(function(){refreshClock(result.deadline)},60000)}
   else txt('timer',result.hasBadge?'Monitoring begins December 1':'No active badge');
-  note.textContent=result.hasBadge?'Continue mining or completing eligible tasks to protect your badge.':'You do not currently hold an EARLY ACCESS badge.';
- }catch(e){note.textContent=String(e.message||e);txt('status','Unable to load badge status')}
+  note.textContent=L(result.hasBadge?'Continue mining or completing eligible tasks to protect your badge.':'You do not currently hold an EARLY ACCESS badge.');
+ }catch(e){note.textContent=L(String(e.message||e));txt('status','Unable to load badge status')}
 }
 load();
 })();

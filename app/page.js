@@ -1,8 +1,11 @@
 "use client";
+import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
+
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
 import Auto7Widget from './components/Auto7Widget';
+import LanguagePicker from './i18n/LanguagePicker';
 import StakingWidget from './components/StakingWidget';
 import APXNAmbassadorUpdate, { useAPXNCombinedAmbassador } from './components/APXNAmbassadorUpdate';
 const MINING_SESSION_DURATION_SECONDS = 24 * 60 * 60;
@@ -793,6 +796,7 @@ function patchUserCache(telegramId, patch) {
 }
 
 function YouTubeIcon() {
+  useAPXNLanguage();
   return (
     <svg viewBox="0 0 24 18" aria-hidden="true" className="w-7 h-5 shrink-0">
       <rect width="24" height="18" rx="5" fill="#FF0033" />
@@ -854,6 +858,7 @@ function useAPXNAmbassador(userId, isDataLoaded, onBalance) {
 }
 
 export default function Home() {
+  useAPXNLanguage();
   const [balance, setBalance] = useState(0);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [miningDelta, setMiningDelta] = useState(0);
@@ -3150,7 +3155,7 @@ export default function Home() {
       typeof telegram.openInvoice !== 'function'
     ) {
       alert(
-        '❌ Please open Apex Network inside Telegram to use Telegram Stars.'
+        apText('❌ Please open Apex Network inside Telegram to use Telegram Stars.')
       );
       return;
     }
@@ -3239,14 +3244,14 @@ export default function Home() {
             }
 
             alert(
-              '✅ Telegram Stars payment received!\n\n⛏️ 5,000 APXN POINTS\n⭐ 10 Telegram Stars\n⏱ 48 hours'
+              apText('✅ Telegram Stars payment received!\n\n⛏️ 5,000 APXN POINTS\n⭐ 10 Telegram Stars\n⏱ 48 hours')
             );
             return;
           }
 
           if (status === 'failed') {
             alert(
-              '❌ Telegram Stars payment failed. Please try again.'
+              apText('❌ Telegram Stars payment failed. Please try again.')
             );
           }
         }
@@ -3260,7 +3265,7 @@ export default function Home() {
       setIsBuyingStarsBoost(false);
 
       alert(
-        '❌ Could not start the Telegram Stars payment. Please try again.'
+        apText('❌ Could not start the Telegram Stars payment. Please try again.')
       );
     }
   };
@@ -3274,7 +3279,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -3515,7 +3520,7 @@ export default function Home() {
       });
     } catch (error) {
       console.error('Check-in failed:', error);
-      alert('❌ Check-in failed. Please try again.');
+      alert(apText('❌ Check-in failed. Please try again.'));
     } finally {
       setIsSaving(false);
     }
@@ -3541,7 +3546,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -3767,7 +3772,7 @@ export default function Home() {
         restartMode !== 'ad_unavailable'
       ) {
         alert(
-          '❌ Restart ad was not completed. Mining was not restarted.'
+          apText('❌ Restart ad was not completed. Mining was not restarted.')
         );
       } else if (
         error?.message &&
@@ -3776,8 +3781,8 @@ export default function Home() {
       ) {
         alert(
           requiresRestartAd
-            ? '❌ Mining restart failed. Please try again.'
-            : '❌ Claim failed. Please try again.'
+            ? apText('❌ Mining restart failed. Please try again.')
+            : apText('❌ Claim failed. Please try again.')
         );
       }
     } finally {
@@ -3845,7 +3850,7 @@ export default function Home() {
       updateTaskConfirmStage(key, 2);
 
       alert(
-        '⚠️ Please complete the task, then confirm it one more time.'
+        apText('⚠️ Please complete the task, then confirm it one more time.')
       );
       return;
     }
@@ -3879,7 +3884,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -3980,7 +3985,7 @@ export default function Home() {
         0
       );
 
-      alert('❌ Daily task failed. Please try again.');
+      alert(apText('❌ Daily task failed. Please try again.'));
     } finally {
       setVerifying(false);
     }
@@ -4051,7 +4056,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -4156,7 +4161,7 @@ export default function Home() {
       });
 
       alert(
-        '✅ +150 APXN added to your balance!'
+        apText('✅ +150 APXN added to your balance!')
       );
     } catch (error) {
       console.error(
@@ -4166,8 +4171,8 @@ export default function Home() {
 
       alert(
         adCompletedOrUnavailable
-          ? '❌ Reward claim failed. Please try again.'
-          : '❌ Ad was not completed. No reward was claimed.'
+          ? apText('❌ Reward claim failed. Please try again.')
+          : apText('❌ Ad was not completed. No reward was claimed.')
       );
     } finally {
       setIsWatchingAd(false);
@@ -4195,7 +4200,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -4287,7 +4292,7 @@ export default function Home() {
           });
 
           alert(
-            '⚡ Your x3 Mining Boost is already active.'
+            apText('⚡ Your x3 Mining Boost is already active.')
           );
 
           return;
@@ -4364,7 +4369,7 @@ export default function Home() {
       });
 
       alert(
-        '⚡ x3 Mining Boost activated for 24 hours!'
+        apText('⚡ x3 Mining Boost activated for 24 hours!')
       );
     } catch (error) {
       console.error(
@@ -4374,8 +4379,8 @@ export default function Home() {
 
       alert(
         adCompletedOrUnavailable
-          ? '❌ Mining Boost activation failed. Please try again.'
-          : '❌ Ad was not completed. Mining Boost was not activated.'
+          ? apText('❌ Mining Boost activation failed. Please try again.')
+          : apText('❌ Ad was not completed. Mining Boost was not activated.')
       );
     } finally {
       setIsWatchingBoostAd(false);
@@ -4403,7 +4408,7 @@ export default function Home() {
         : null;
 
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -4481,7 +4486,7 @@ export default function Home() {
         error?.message ||
         'Task failed. Please try again.';
 
-      alert(`❌ ${message}`);
+      alert(`❌ ${apText(message)}`);
     } finally {
       setIsSaving(false);
     }
@@ -4548,7 +4553,7 @@ export default function Home() {
       ? window.Telegram?.WebApp?.initData
       : null;
     if (!initData) {
-      alert('❌ Please open Apex Miner inside Telegram.');
+      alert(apText('❌ Please open Apex Miner inside Telegram.'));
       return;
     }
 
@@ -4580,7 +4585,7 @@ export default function Home() {
       }
     } catch (error) {
       console.error('YouTube task failed:', error);
-      alert(`❌ ${error.message || 'Please try again.'}`);
+      alert(`❌ ${apText(error.message || 'Please try again.')}`);
     } finally {
       setYoutubeClaimBusy(false);
     }
@@ -4614,12 +4619,12 @@ export default function Home() {
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(`https://t.me/ApxMinerBot/app?startapp=${userId}`);
-    alert("✅ Invite link copied!");
+    alert(apText("✅ Invite link copied!"));
   };
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText("contact@apxn.network");
-    alert("✅ Email address copied to clipboard!");
+    alert(apText("✅ Email address copied to clipboard!"));
   };
 
   const formatTime = (totalSeconds) => {
@@ -4652,7 +4657,7 @@ export default function Home() {
                 }
               }}
               className="absolute right-4 top-4 z-10 text-xl text-gray-400 transition-colors hover:text-white"
-              aria-label="Close 48H boost"
+              aria-label={apText("Close 48H boost")}
             >
               ✖
             </button>
@@ -4667,9 +4672,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="text-[10px] font-black uppercase tracking-[0.28em] text-fuchsia-300">
-                APXN 48H Mining Boost
-              </div>
+              <div className="text-[10px] font-black uppercase tracking-[0.28em] text-fuchsia-300">{apText("APXN 48H Mining Boost")}</div>
 
               <h3 className="mt-2 text-3xl font-black text-white">
                 {visibleStarsBoostReward}
@@ -4677,40 +4680,28 @@ export default function Home() {
 
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-yellow-400/30 bg-yellow-400/10 p-3">
-                  <span className="block text-[9px] font-bold uppercase tracking-widest text-yellow-200">
-                    Price
-                  </span>
+                  <span className="block text-[9px] font-bold uppercase tracking-widest text-yellow-200">{apText("Price")}</span>
                   <span className="mt-1 block text-xl font-black text-yellow-300">
                     10 ⭐
                   </span>
                 </div>
 
                 <div className="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-400/10 p-3">
-                  <span className="block text-[9px] font-bold uppercase tracking-widest text-fuchsia-200">
-                    Duration
-                  </span>
-                  <span className="mt-1 block text-xl font-black text-fuchsia-300">
-                    48H
-                  </span>
+                  <span className="block text-[9px] font-bold uppercase tracking-widest text-fuchsia-200">{apText("Duration")}</span>
+                  <span className="mt-1 block text-xl font-black text-fuchsia-300">{apText("48H")}</span>
                 </div>
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-gray-300">
-                Mine <strong className="text-white">5,000 APXN POINTS</strong> progressively during 48 hours with each new purchase.
-                Free mining and ad mining remain active.
-              </p>
+              <p className="mt-4 text-xs leading-relaxed text-gray-300">{apText("Mine") + " "}<strong className="text-white">{apText("5,000 APXN POINTS")}</strong>{" " + apText("progressively during 48 hours with each new purchase. Free mining and ad mining remain active.")}</p>
 
               {isStarsBoostActive ? (
                 <div className="mt-5 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-4">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-emerald-300">
-                    Boost Active
-                  </div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-emerald-300">{apText("Boost Active")}</div>
                   <div className="mt-1 text-3xl font-black tabular-nums text-white">
                     {formatTime(starsBoostRemaining)}
                   </div>
                   <div className="mt-1 text-[10px] font-bold text-emerald-300">
-                    {visibleStarsBoostReward} • 48H
-                  </div>
+                    {visibleStarsBoostReward}{" " + apText("• 48H")}</div>
                 </div>
               ) : (
                 <button
@@ -4727,14 +4718,12 @@ export default function Home() {
                   }`}
                 >
                   {isBuyingStarsBoost
-                    ? 'OPENING TELEGRAM PAYMENT...'
-                    : 'BUY FOR 10 ⭐'}
+                    ? apText('OPENING TELEGRAM PAYMENT...')
+                    : apText('BUY FOR 10 ⭐')}
                 </button>
               )}
 
-              <div className="mt-3 text-[9px] text-gray-500">
-                Payment is processed officially by Telegram Stars.
-              </div>
+              <div className="mt-3 text-[9px] text-gray-500">{apText("Payment is processed officially by Telegram Stars.")}</div>
             </div>
           </div>
         </div>
@@ -4757,14 +4746,12 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setShowProfile(false)}
-                aria-label="Close APXN Profile"
+                aria-label={apText("Close APXN Profile")}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-300/35 bg-blue-950/30 text-2xl text-white shadow-[0_0_14px_rgba(37,99,235,0.15)] transition-transform active:scale-95"
               >
                 ←
               </button>
-              <h2 className="min-w-0 text-center text-[17px] font-black tracking-[0.16em] text-white drop-shadow-[0_0_14px_rgba(129,140,248,0.3)] sm:text-xl">
-                APXN PROFILE
-              </h2>
+              <h2 className="min-w-0 text-center text-[17px] font-black tracking-[0.16em] text-white drop-shadow-[0_0_14px_rgba(129,140,248,0.3)] sm:text-xl">{apText("APXN PROFILE")}</h2>
               <div className="h-11 w-11 shrink-0" aria-hidden="true" />
             </div>
 
@@ -4803,40 +4790,34 @@ export default function Home() {
                       <div className="flex min-w-0 items-center gap-2.5">
                         <img
                           src="/logo2.png"
-                          alt="APXN logo"
+                          alt={apText("APXN logo")}
                           className="h-10 w-10 shrink-0 rounded-xl border border-white/25 object-cover shadow-[0_0_10px_rgba(75,151,247,0.22)]"
                         />
                         <div className="min-w-0">
                           <p className="max-w-[170px] truncate text-[17px] font-extrabold leading-tight text-white sm:text-lg">
-                            {firstName && firstName !== 'Unknown' ? firstName : 'APXN Worker'}
+                            {firstName && firstName !== 'Unknown' ? firstName : apText('APXN Worker')}
                           </p>
-                          <p className="mt-1 text-[8px] font-bold tracking-[0.18em] text-sky-200/75">
-                            APXN MEMBER
-                          </p>
+                          <p className="mt-1 text-[8px] font-bold tracking-[0.18em] text-sky-200/75">{apText("APXN MEMBER")}</p>
                         </div>
                       </div>
                       {hasEarlyAccessBadge ? (
                         <div className="flex w-[62px] shrink-0 flex-col items-center gap-0.5">
                           <img
                             src="https://apxn.network/apxn-early-access-badge.png"
-                            alt="Early Access badge"
-                            title="APXN Early Access"
+                            alt={apText("Early Access badge")}
+                            title={apText("APXN Early Access")}
                             className="h-[49px] w-[49px] object-contain drop-shadow-[0_0_6px_rgba(27,255,110,0.22)]"
                           />
-                          <span className="whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-950/70 px-1.5 py-0.5 text-[7px] font-extrabold text-emerald-200">
-                            EARLY ACCESS
-                          </span>
+                          <span className="whitespace-nowrap rounded-full border border-emerald-400/40 bg-emerald-950/70 px-1.5 py-0.5 text-[7px] font-extrabold text-emerald-200">{apText("EARLY ACCESS")}</span>
                         </div>
                       ) : profileBadgeLoading ? (
-                        <span className="text-[9px] text-slate-300/70">Checking…</span>
+                        <span className="text-[9px] text-slate-300/70">{apText("Checking…")}</span>
                       ) : null}
                     </div>
 
                     {/* Actual mining balance. */}
                     <div className="relative z-10 mt-2 min-w-0">
-                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">
-                        MINING BALANCE
-                      </p>
+                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{apText("MINING BALANCE")}</p>
                       <p className="mt-1 break-all text-[clamp(1.25rem,5.5vw,1.9rem)] font-black leading-tight tracking-tight text-white [font-variant-numeric:tabular-nums]">
                         {Number(balance || 0).toLocaleString('en-US', {
                           minimumFractionDigits: 4,
@@ -4867,7 +4848,7 @@ export default function Home() {
             <div className="mt-8 space-y-4">
               <section
                 className="relative overflow-hidden rounded-[25px] border border-indigo-400/45 bg-gradient-to-br from-[#10234c] via-[#0a1636] to-[#171039] p-4 shadow-[0_0_18px_rgba(75,91,255,0.14)] sm:p-5"
-                aria-label="Verified APXN Points"
+                aria-label={apText("Verified APXN Points")}
               >
                 <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-violet-600/15 blur-3xl" aria-hidden="true" />
                 <div className="relative flex items-center gap-4">
@@ -4875,11 +4856,9 @@ export default function Home() {
                     🔒
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">
-                      VERIFIED APXN POINTS
-                    </h3>
-                    <p className="mt-1 text-2xl font-black text-white">Locked</p>
-                    <p className="mt-1 text-sm font-bold text-violet-300">Membership &amp; Loyalty</p>
+                    <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("VERIFIED APXN POINTS")}</h3>
+                    <p className="mt-1 text-2xl font-black text-white">{apText("Locked")}</p>
+                    <p className="mt-1 text-sm font-bold text-violet-300">{apText("Membership & Loyalty")}</p>
                   </div>
                 </div>
               </section>
@@ -4887,17 +4866,15 @@ export default function Home() {
               {/* Levels continue to depend on verified points and stay locked. */}
               <section
                 className="relative overflow-hidden rounded-[25px] border border-indigo-400/45 bg-gradient-to-br from-[#10234c] via-[#0a1533] to-[#1b103f] p-4 shadow-[0_0_18px_rgba(92,78,226,0.14)] sm:p-5"
-                aria-label="APXN Level"
+                aria-label={apText("APXN Level")}
               >
                 <div className="flex items-center gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-violet-400/70 bg-violet-950/40 text-3xl shadow-[0_0_18px_rgba(155,90,255,0.22)]">
                     🔒
                   </div>
                   <div>
-                    <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">
-                      APXN LEVEL
-                    </h3>
-                    <p className="mt-1 text-2xl font-black text-white">Locked</p>
+                    <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("APXN LEVEL")}</h3>
+                    <p className="mt-1 text-2xl font-black text-white">{apText("Locked")}</p>
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2.5">
@@ -4910,71 +4887,58 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">
-                  Levels based on verified APXN Points
-                </p>
+                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">{apText("Levels based on verified APXN Points")}</p>
               </section>
               <section className="mt-4 rounded-[25px] border border-indigo-400/45 bg-gradient-to-br from-[#10234c] to-[#171039] p-4 sm:p-5"
-                aria-label="BSC Wallet Address">
-                <h3 className="text-sm font-black tracking-wider text-white">🔗 BSC WALLET ADDRESS</h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                  Save your personal BNB Smart Chain (BEP-20) address for future APXN airdrop claims.
-                </p>
+                aria-label={apText("BSC Wallet Address")}>
+                <h3 className="text-sm font-black tracking-wider text-white">{apText("🔗 BSC WALLET ADDRESS")}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">{apText("Save your personal BNB Smart Chain (BEP-20) address for future APXN airdrop claims.")}</p>
 
                 <div className="mt-3 rounded-xl border border-amber-400/35 bg-amber-500/5 p-3 text-[11px] leading-relaxed text-slate-200">
-                  <p className="font-bold text-amber-300">⚠️ Important Wallet Notice</p>
-                  <p className="mt-1">✅ Use only a personal BSC (BEP-20) address from a self-custody wallet that you own and control.</p>
-                  <p className="mt-1">❌ Do not use deposit addresses from centralized exchanges or trading platforms.</p>
-                  <p className="mt-1">🔐 Never share your recovery phrase or private key.</p>
+                  <p className="font-bold text-amber-300">{apText("⚠️ Important Wallet Notice")}</p>
+                  <p className="mt-1">{apText("✅ Use only a personal BSC (BEP-20) address from a self-custody wallet that you own and control.")}</p>
+                  <p className="mt-1">{apText("❌ Do not use deposit addresses from centralized exchanges or trading platforms.")}</p>
+                  <p className="mt-1">{apText("🔐 Never share your recovery phrase or private key.")}</p>
                 </div>
 
-                <label htmlFor="apxn-bsc-address" className="mt-4 block text-[11px] font-bold text-slate-200">
-                  Your BSC Wallet Address
-                </label>
-                <input id="apxn-bsc-address" aria-label="Your BSC wallet address"
+                <label htmlFor="apxn-bsc-address" className="mt-4 block text-[11px] font-bold text-slate-200">{apText("Your BSC Wallet Address")}</label>
+                <input id="apxn-bsc-address" aria-label={apText("Your BSC wallet address")}
                   type="text" value={bscWalletInput}
                   disabled={!bscWalletLoaded || bscWalletLoading || (Boolean(savedBscWallet) && !bscWalletCanEdit)}
                   onChange={(event) => setBscWalletInput(event.target.value)}
-                  placeholder="Paste your personal BSC address (0x...)"
+                  placeholder={apText("Paste your personal BSC address (0x...)")}
                   autoComplete="off" spellCheck={false}
                   className="mt-2 w-full rounded-xl border border-indigo-400/40 bg-[#050b1e] px-3 py-3 font-mono text-xs text-white outline-none focus:border-yellow-400 disabled:opacity-50" />
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => saveBscWallet('save')}
                     disabled={!bscWalletLoaded || bscWalletLoading || Boolean(savedBscWallet)}
                     className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 text-xs font-black text-white disabled:opacity-40 sm:text-sm">
-                    {bscWalletLoading ? 'Please wait...' : 'SAVE WALLET'}
+                    {bscWalletLoading ? apText('Please wait...') : apText('SAVE WALLET')}
                   </button>
                   <button type="button" onClick={() => saveBscWallet('edit')}
                     disabled={!bscWalletLoaded || bscWalletLoading || !savedBscWallet || !bscWalletCanEdit}
-                    className="rounded-xl border border-violet-400/50 bg-violet-800/60 py-3 text-xs font-black text-white disabled:opacity-40 sm:text-sm">
-                    ✏️ EDIT WALLET
-                  </button>
+                    className="rounded-xl border border-violet-400/50 bg-violet-800/60 py-3 text-xs font-black text-white disabled:opacity-40 sm:text-sm">{apText("✏️ EDIT WALLET")}</button>
                 </div>
 
                 {savedBscWallet ? (
                   <div className="mt-3 rounded-xl border border-emerald-400/25 bg-emerald-950/20 p-3">
-                    <p className="text-[11px] font-bold text-emerald-300">Saved BSC Wallet:</p>
+                    <p className="text-[11px] font-bold text-emerald-300">{apText("Saved BSC Wallet:")}</p>
                     <p className="mt-1 break-all font-mono text-xs text-white">{savedBscWallet}</p>
                     {walletVerified ? (
-                      <p className="mt-2 text-[11px] font-bold text-emerald-300">✓ Wallet Verified — BSC address registered to your Telegram account.</p>
+                      <p className="mt-2 text-[11px] font-bold text-emerald-300">{apText("✓ Wallet Verified — BSC address registered to your Telegram account.")}</p>
                     ) : (
-                      <p className="mt-2 text-[11px] text-amber-300">Wallet registered to your Telegram account.</p>
+                      <p className="mt-2 text-[11px] text-amber-300">{apText("Wallet registered to your Telegram account.")}</p>
                     )}
                   </div>
                 ) : null}
                 {savedBscWallet && !bscWalletCanEdit && bscWalletNextEditDate ? (
-                  <p className="mt-3 text-xs font-medium text-amber-300">
-                    Next available wallet edit: {bscWalletNextEditDate}
+                  <p className="mt-3 text-xs font-medium text-amber-300">{apText("Next available wallet edit:") + " "}{bscWalletNextEditDate}
                   </p>
                 ) : (
-                  <p className="mt-3 text-[11px] text-slate-300">
-                    You can change your saved wallet address once per calendar month.
-                  </p>
+                  <p className="mt-3 text-[11px] text-slate-300">{apText("You can change your saved wallet address once per calendar month.")}</p>
                 )}
-                {bscWalletMessage ? <p role="status" className="mt-2 text-xs text-amber-300">{bscWalletMessage}</p> : null}
-                <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
-                  APXN Wallet Verified confirms that your BSC address is registered to your Telegram account. It does not prove blockchain wallet ownership or guarantee airdrop eligibility.
-                </p>
+                {bscWalletMessage ? <p role="status" className="mt-2 text-xs text-amber-300">{apText(bscWalletMessage)}</p> : null}
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-400">{apText("APXN Wallet Verified confirms that your BSC address is registered to your Telegram account. It does not prove blockchain wallet ownership or guarantee airdrop eligibility.")}</p>
               </section>
             </div>
           </div>
@@ -4989,23 +4953,21 @@ export default function Home() {
             <div className="flex items-center justify-between gap-3">
               <button type="button" onClick={() => setShowTop20(false)}
                 className="rounded-xl border border-blue-400/40 bg-blue-950/40 px-4 py-2 font-bold">←</button>
-              <h2 className="text-lg font-black tracking-wider text-yellow-300">🏆 TOP 20</h2>
+              <h2 className="text-lg font-black tracking-wider text-yellow-300">{apText("🏆 TOP 20")}</h2>
               <span className="text-xs text-slate-400">{top20Month}</span>
             </div>
-            <p className="mt-5 text-center text-xs text-slate-400">
-              Monthly leaderboard • Total APXN Points • Updated once per month
-            </p>
-            {top20Loading ? <p className="mt-8 text-center text-slate-300">Loading Top 20...</p> : null}
-            {top20Error ? <p className="mt-8 text-center text-rose-300">{top20Error}</p> : null}
+            <p className="mt-5 text-center text-xs text-slate-400">{apText("Monthly leaderboard • Total APXN Points • Updated once per month")}</p>
+            {top20Loading ? <p className="mt-8 text-center text-slate-300">{apText("Loading Top 20...")}</p> : null}
+            {top20Error ? <p className="mt-8 text-center text-rose-300">{apText(top20Error)}</p> : null}
             {!top20Loading && !top20Error && (
               <div className="mt-6 space-y-2">
                 {top20Users.map((user, index) => (
                   <div key={index} className="flex items-center gap-3 rounded-2xl border border-indigo-400/30 bg-slate-900/70 px-4 py-3">
                     <span className="w-8 shrink-0 text-center font-black text-yellow-300">#{user.rank}</span>
-                    <span className="shrink-0 text-xl" aria-label={user.country ? `Country: ${user.country}` : 'Country unknown'}>
+                    <span className="shrink-0 text-xl" aria-label={user.country ? apFormat("Country: {v0}",[user.country],"Country: {v0}") : apText('Country unknown')}>
                       {top20CountryFlag(user.country)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{user.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{apText(user.name)}</span>
                     <span className="shrink-0 text-right text-xs font-bold text-blue-200">
                       {Number(user.points || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
                     </span>
@@ -5019,24 +4981,24 @@ export default function Home() {
 
 
       {showAmbassador && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label="APXN Ambassador">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4" role="dialog" aria-modal="true" aria-label={apText("APXN Ambassador")}>
           <div className="w-full max-w-sm rounded-3xl border border-emerald-700 bg-slate-950 p-5 text-white shadow-xl">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-black">💚 Become an APXN Ambassador</h2>
-              <button type="button" onClick={() => setShowAmbassador(false)} className="p-2 text-slate-300" aria-label="Close">✕</button>
+              <h2 className="text-lg font-black">{apText("💚 Become an APXN Ambassador")}</h2>
+              <button type="button" onClick={() => setShowAmbassador(false)} className="p-2 text-slate-300" aria-label={apText("Close")}>✕</button>
             </div>
-            <p className="mt-2 text-sm text-slate-300">Add 💚 APXN to your Telegram profile name.</p>
+            <p className="mt-2 text-sm text-slate-300">{apText("Add 💚 APXN to your Telegram profile name.")}</p>
             <div className="my-4 grid grid-cols-2 gap-2 rounded-xl bg-emerald-950/50 p-3 text-center">
-              <div><b className="text-xl text-emerald-400">+5,000</b><p className="text-xs">One-time points</p></div>
-              <div><b className="text-xl text-emerald-400">+0.003</b><p className="text-xs">Points / second</p></div>
+              <div><b className="text-xl text-emerald-400">+5,000</b><p className="text-xs">{apText("One-time points")}</p></div>
+              <div><b className="text-xl text-emerald-400">+0.003</b><p className="text-xs">{apText("Points / second")}</p></div>
             </div>
             <div className="flex items-center justify-between rounded-xl bg-slate-800 p-3">
-              <strong>💚 APXN</strong><button type="button" className="rounded-lg bg-slate-700 px-3 py-2 text-sm" onClick={async () => { try { await navigator.clipboard.writeText('💚 APXN'); setAmbassadorCopied(true); } catch { setAmbassadorCopied(false); } }}>{ambassadorCopied ? 'Copied!' : 'Copy'}</button>
+              <strong>{apText("💚 APXN")}</strong><button type="button" className="rounded-lg bg-slate-700 px-3 py-2 text-sm" onClick={async () => { try { await navigator.clipboard.writeText('💚 APXN'); setAmbassadorCopied(true); } catch { setAmbassadorCopied(false); } }}>{ambassadorCopied ? apText('Copied!') : apText('Copy')}</button>
             </div>
-            <p className="mt-3 text-xs text-slate-300">Edit your Telegram display name, then verify. Keep APXN in your name. Removal revokes the 5,000-point reward, the extra speed and all points earned from this program. The initial reward is not granted a second time.</p>
-            {ambassador.status?.rewardEverGranted && <p className="mt-2 text-xs text-emerald-300">Conditional credited points: {Number(ambassador.status.credited || 0).toFixed(4)}</p>}
-            <button type="button" disabled={ambassador.busy || !isDataLoaded} onClick={() => void ambassador.load(true)} className="mt-4 w-full rounded-xl bg-emerald-700 p-3 font-black disabled:opacity-50">{ambassador.busy ? 'Verifying…' : ambassador.active ? 'Verify APXN Name' : 'Verify & Activate Boost'}</button>
-            {ambassador.message && <p className="mt-2 text-sm text-slate-200" role="status">{ambassador.message}</p>}
+            <p className="mt-3 text-xs text-slate-300">{apText("Edit your Telegram display name, then verify. Keep APXN in your name. Removal revokes the 5,000-point reward, the extra speed and all points earned from this program. The initial reward is not granted a second time.")}</p>
+            {ambassador.status?.rewardEverGranted && <p className="mt-2 text-xs text-emerald-300">{apText("Conditional credited points:") + " "}{Number(ambassador.status.credited || 0).toFixed(4)}</p>}
+            <button type="button" disabled={ambassador.busy || !isDataLoaded} onClick={() => void ambassador.load(true)} className="mt-4 w-full rounded-xl bg-emerald-700 p-3 font-black disabled:opacity-50">{ambassador.busy ? apText('Verifying…') : ambassador.active ? apText('Verify APXN Name') : apText('Verify & Activate Boost')}</button>
+            {ambassador.message && <p className="mt-2 text-sm text-slate-200" role="status">{apText(ambassador.message)}</p>}
           </div>
         </div>
       )}
@@ -5048,40 +5010,38 @@ export default function Home() {
               <div className="w-20 h-20 bg-yellow-500/20 rounded-full flex items-center justify-center mb-4 border border-yellow-400/50 shadow-inner">
                  <span className="text-4xl">🏆</span>
               </div>
-              <h2 className="text-2xl font-black text-white mb-2">Welcome to Apex Network!</h2>
-              <p className="text-gray-300 text-sm mb-4 leading-relaxed">
-                You are one of the early pioneers! As a reward for joining early, you've received a massive welcome bonus.
-              </p>
+              <h2 className="text-2xl font-black text-white mb-2">{apText("Welcome to Apex Network!")}</h2>
+              <p className="text-gray-300 text-sm mb-4 leading-relaxed">{apText("You are one of the early pioneers! As a reward for joining early, you've received a massive welcome bonus.")}</p>
               <div className="bg-black/40 rounded-2xl p-4 w-full border border-yellow-500/30 mb-6">
-                 <span className="block text-[10px] text-yellow-400 uppercase tracking-widest mb-1">Early Adopter Bonus</span>
+                 <span className="block text-[10px] text-yellow-400 uppercase tracking-widest mb-1">{apText("Early Adopter Bonus")}</span>
                  <span className="text-4xl font-black text-white">+{welcomeAmount.toLocaleString()}</span>
                  <span className="text-sm text-yellow-500 block font-bold">APXN Points</span>
 
                  {referralBonusAmount > 0 && (
                    <span className="block text-xs font-bold text-green-400 mt-3 pt-3 border-t border-yellow-900/50">
-                     +{referralBonusAmount.toLocaleString()} APXN (Friend Referral)
-                   </span>
+                     +{referralBonusAmount.toLocaleString()}{" " + apText("APXN (Friend Referral)")}</span>
                  )}
               </div>
-              <button onClick={() => setShowWelcome(false)} className="w-full py-4 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-black text-lg shadow-[0_0_20px_rgba(245,158,11,0.5)] active:scale-95 transition-all">
-                Claim & Start Mining ⛏️
-              </button>
+              <button onClick={() => setShowWelcome(false)} className="w-full py-4 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-black text-lg shadow-[0_0_20px_rgba(245,158,11,0.5)] active:scale-95 transition-all">{apText("Claim & Start Mining ⛏️")}</button>
             </div>
           </div>
         </div>
       )}
 
       <div className="w-full p-4 z-10 mt-2">
-        <div className="w-full flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Image src="/logo2.png" alt="Apex Logo" width={28} height={28} className="rounded-full shadow-[0_0_10px_rgba(234,179,8,0.5)] object-cover" />
-            <span className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600">Apex Network</span>
+        <div dir="ltr" className="w-full flex justify-between items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Image src="/logo2.png" alt={apText("Apex Logo")} width={28} height={28} className="shrink-0 rounded-full shadow-[0_0_10px_rgba(234,179,8,0.5)] object-cover" />
+            <span className="truncate text-sm min-[360px]:text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-600">Apex Network</span>
           </div>
 
-          <button type="button" onClick={() => { setShowTop20(true); void loadTop20(); }}
-            className="flex items-center gap-2 rounded-xl border border-yellow-400/50 bg-gradient-to-r from-amber-950/65 to-slate-800 px-3 py-2 text-xs font-black text-yellow-300 shadow-[0_0_16px_rgba(234,179,8,0.15)] active:scale-95">
-            <span>🏆</span><span>TOP 20</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+          <LanguagePicker />
+          <button type="button" data-apxn-top20 onClick={() => { setShowTop20(true); void loadTop20(); }}
+            className="flex max-w-24 items-center gap-1 whitespace-nowrap rounded-xl border border-yellow-400/50 bg-gradient-to-r from-amber-950/65 to-slate-800 px-3 py-2 text-xs font-black text-yellow-300 shadow-[0_0_16px_rgba(234,179,8,0.15)] active:scale-95">
+            <span>🏆</span><span className="truncate">{apText("TOP 20")}</span>
           </button>
+          </div>
         </div>
 
         <div className="w-full flex justify-between items-center gap-2 mt-2">
@@ -5089,11 +5049,12 @@ export default function Home() {
           <APXNAmbassadorUpdate ambassador={ambassador} isDataLoaded={isDataLoaded} />
           <button
             type="button"
+            data-apxn-profile
             onClick={handleOpenProfile}
             className="flex items-center gap-2 rounded-xl border border-violet-400/40 bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-black text-white shadow-[0_0_18px_rgba(124,58,237,0.28)] active:scale-95 transition-all"
           >
             <span className="text-base">👤</span>
-            <span>APXN Profile</span>
+            <span>{apText("APXN Profile")}</span>
           </button>
         </div>
       </div>
@@ -5101,7 +5062,7 @@ export default function Home() {
       {activeTab === 'mine' && (
         <div className="flex-1 w-full flex flex-col items-center px-6">
           <div className="w-full text-center mt-2">
-            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">Total Points</h1>
+            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{apText("Total Points")}</h1>
             <h2 className="text-4xl font-bold text-white">
               {balance.toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
             </h2>
@@ -5109,41 +5070,31 @@ export default function Home() {
 
           {isMiningEventActive && (
             <div className="w-full mt-5 rounded-2xl border border-yellow-400/60 bg-gradient-to-r from-yellow-950/70 via-orange-950/60 to-yellow-950/70 p-4 text-center shadow-[0_0_24px_rgba(250,204,21,0.16)]">
-              <div className="text-xl font-black text-yellow-300">
-                🎉 ✅ APXN
-              </div>
-              <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-yellow-100/70 font-bold">
-                48H Mining Event
-              </div>
+              <div className="text-xl font-black text-yellow-300">{apText("🎉 ✅ APXN")}</div>
+              <div className="mt-2 text-[10px] uppercase tracking-[0.2em] text-yellow-100/70 font-bold">{apText("48H Mining Event")}</div>
               <div className="mt-1 text-3xl font-black text-white tabular-nums">
                 {formatTime(miningEventRemaining)}
               </div>
-              <div className="mt-1 text-[10px] font-bold text-emerald-400">
-                Base speed: +{Number(miningEventBaseRate).toFixed(5)} APXN/sec
-              </div>
+              <div className="mt-1 text-[10px] font-bold text-emerald-400">{apText("Base speed: +")}{Number(miningEventBaseRate).toFixed(5)} APXN/sec</div>
             </div>
           )}
 
           <div className="w-full flex flex-col gap-3 mt-6">
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex justify-between items-center">
                <div className="flex flex-col">
-                 <span className="text-gray-400 text-sm font-medium">TOTAL MINING SPEED</span>
-                 {activeFriendsCount > 0 && <span className="text-[9px] text-green-400">Includes +5% per active friend</span>}
+                 <span className="text-gray-400 text-sm font-medium" data-apxn-mining-speed>{apText("TOTAL MINING SPEED")}</span>
+                 {activeFriendsCount > 0 && <span className="text-[9px] text-green-400">{apText("Includes +5% per active friend")}</span>}
                  {isMiningBoostActive && (
-                   <span className="text-[9px] text-fuchsia-400 font-bold">
-                     ⚡ x3 base speed active
-                   </span>
+                   <span className="text-[9px] text-fuchsia-400 font-bold">{apText("⚡ x3 base speed active")}</span>
                  )}
                  {hasFrozenMiningBoost && (
-                   <span className="text-[9px] text-cyan-400 font-bold">
-                     ⏸ x3 saved time is frozen
-                   </span>
+                   <span className="text-[9px] text-cyan-400 font-bold">{apText("⏸ x3 saved time is frozen")}</span>
                  )}
                  {isStarsBoostActive && (
                    <span className="text-[9px] text-fuchsia-300 font-bold">
                      ⛏️⚡ {starsBoostStatusLoaded
-                       ? `+${activeStarsBoostRate.toFixed(5)} APXN POINTS/sec paid boost`
-                       : 'Checking paid boost rate...'}
+                       ? apFormat("+{v0} APXN POINTS/sec paid boost",[activeStarsBoostRate.toFixed(5)],"+{v0} APXN POINTS/sec paid boost")
+                       : apText('Checking paid boost rate...')}
                    </span>
                  )}
                </div>
@@ -5154,8 +5105,7 @@ export default function Home() {
                    (isStarsBoostActive
                      ? activeStarsBoostRate
                      : 0)
-                 ).toFixed(5)} APXN/sec
-               </span>
+                 ).toFixed(5)} APXN/sec</span>
             </div>
 
             <div className={`rounded-2xl p-4 flex items-center justify-between border ${
@@ -5166,15 +5116,15 @@ export default function Home() {
                 : 'bg-slate-900/60 border-slate-800'
             }`}>
               <div className="flex flex-col pr-3">
-                <span className="text-white text-sm font-black">⚡ x3 Mining Boost</span>
+                <span className="text-white text-sm font-black">{apText("⚡ x3 Mining Boost")}</span>
                 <span className="text-[10px] text-gray-400 mt-1">
                   {isMiningEventActive
                     ? hasFrozenMiningBoost
-                      ? `Frozen • ${formatTime(miningBoostRemaining)} saved`
-                      : 'Temporarily frozen during the APXN 48h event'
+                      ? apFormat("Frozen • {v0} saved",[formatTime(miningBoostRemaining)],"Frozen • {v0} saved")
+                      : apText('Temporarily frozen during the APXN 48h event')
                     : isMiningBoostActive
-                    ? `Active • ${formatTime(miningBoostRemaining)} left`
-                    : 'Watch an ad → x3 base mining speed for 24h'}
+                    ? apFormat("Active • {v0} left",[formatTime(miningBoostRemaining)],"Active • {v0} left")
+                    : apText('Watch an ad → x3 base mining speed for 24h')}
                 </span>
               </div>
 
@@ -5202,16 +5152,16 @@ export default function Home() {
                 }`}
               >
                 {!isDataLoaded || !isMiningBoostStatusLoaded || !miningEventStatusLoaded
-                  ? 'Wait..'
+                  ? apText('Wait..')
                   : isMiningEventActive
-                  ? 'FROZEN'
+                  ? apText('FROZEN')
                   : isWatchingBoostAd
-                  ? 'Ad...'
+                  ? apText('Ad...')
                   : isWatchingAd || isWatchingRestartAd
-                  ? 'Wait..'
+                  ? apText('Wait..')
                   : isMiningBoostActive
-                  ? 'ACTIVE'
-                  : 'WATCH'}
+                  ? apText('ACTIVE')
+                  : apText('WATCH')}
               </button>
             </div>
           </div>
@@ -5228,14 +5178,14 @@ export default function Home() {
                {isMiningPaused
                  ? (
                      isStarsBoostActive
-                       ? `⚡ 48H Stars Boost Active • ${formatTime(starsBoostRemaining)} left`
-                       : '⏸ Mining Paused • Restart to claim points'
+                       ? apFormat("⚡ 48H Stars Boost Active • {v0} left",[formatTime(starsBoostRemaining)],"⚡ 48H Stars Boost Active • {v0} left")
+                       : apText('⏸ Mining Paused • Restart to claim points')
                    )
-                 : `● Mining Active • ${formatTime(miningSessionRemaining)} left`}
+                 : apFormat("● Mining Active • {v0} left",[formatTime(miningSessionRemaining)],"● Mining Active • {v0} left")}
              </div>
              {isStarsBoostActive && !isMiningPaused && (
                <div className="mt-1 text-[10px] font-black text-fuchsia-300">
-                 ⛏️⚡ {visibleStarsBoostReward} Boost • {formatTime(starsBoostRemaining)}
+                 ⛏️⚡ {visibleStarsBoostReward}{" " + apText("Boost •") + " "}{formatTime(starsBoostRemaining)}
                </div>
              )}
           </div>
@@ -5254,7 +5204,7 @@ export default function Home() {
 
             <div style={{height:"auto",aspectRatio:"1 / 1",maxWidth:"calc(100% - 6.5rem)"}} className="w-56 rounded-full p-[4px] bg-gradient-to-b from-yellow-300 via-yellow-500 to-yellow-800 shadow-[0_0_50px_rgba(234,179,8,0.4),inset_0_0_20px_rgba(255,255,255,0.5)] z-10 flex items-center justify-center relative">
               <div className="w-full h-full rounded-full border-[6px] border-slate-950 overflow-hidden shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] relative">
-                 <Image src="/logo2.png" alt="Apex Coin" width={200} height={200} className="w-full h-full object-cover rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
+                 <Image src="/logo2.png" data-apxn-coin alt={apText("Apex Coin")} width={200} height={200} className="w-full h-full object-cover rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-full pointer-events-none"></div>
               </div>
             </div>
@@ -5267,7 +5217,7 @@ export default function Home() {
                 setShowStarsBoostModal(true)
               }
               className="absolute left-2 bottom-0 translate-y-4 z-20 flex flex-col items-center justify-center gap-1 group"
-              aria-label="APXN 48H Mining Boost"
+              aria-label={apText("APXN 48H Mining Boost")}
             >
               <div className={`relative flex h-12 w-12 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${
                 isStarsBoostActive
@@ -5287,7 +5237,7 @@ export default function Home() {
                   : 'text-fuchsia-300 group-hover:text-white'
               }`}>
                 {isStarsBoostActive
-                  ? 'ACTIVE'
+                  ? apText('ACTIVE')
                   : '10 ⭐'}
               </span>
             </button>
@@ -5303,7 +5253,7 @@ export default function Home() {
                   <g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g>
                 </svg>
               </div>
-              <span className="text-[10px] font-bold text-gray-400 group-hover:text-white transition-colors">Follow</span>
+              <span className="text-[10px] font-bold text-gray-400 group-hover:text-white transition-colors">{apText("Follow")}</span>
             </a>
           </div>
 
@@ -5328,20 +5278,20 @@ export default function Home() {
             }`}
           >
             {!isDataLoaded
-              ? 'LOADING...'
+              ? apText('LOADING...')
               : isWatchingRestartAd
-                ? 'WATCHING RESTART AD...'
+                ? apText('WATCHING RESTART AD...')
                 : isSaving
                   ? (
                       isMiningPaused
-                        ? 'RESTARTING...'
-                        : 'CLAIMING...'
+                        ? apText('RESTARTING...')
+                        : apText('CLAIMING...')
                     )
                   : (isWatchingAd || isWatchingBoostAd)
-                    ? 'WAIT...'
+                    ? apText('WAIT...')
                     : isMiningPaused
-                      ? 'RESTART MINING'
-                      : `MINING ACTIVE • ${formatTime(miningSessionRemaining)}`
+                      ? apText('RESTART MINING')
+                      : apFormat("MINING ACTIVE • {v0}",[formatTime(miningSessionRemaining)],"MINING ACTIVE • {v0}")
             }
           </button>
         </div>
@@ -5351,34 +5301,32 @@ export default function Home() {
         <div className="flex-1 w-full flex flex-col px-6 pt-4 overflow-y-auto">
           <div className="bg-gradient-to-br from-yellow-600 to-orange-600 rounded-2xl p-5 mb-6 relative overflow-hidden shadow-[0_0_20px_rgba(245,158,11,0.3)]">
             <div className="relative z-10 flex flex-col items-center">
-              <h3 className="font-black text-white text-2xl mb-1 drop-shadow-md">Daily Check-In</h3>
+              <h3 className="font-black text-white text-2xl mb-1 drop-shadow-md">{apText("Daily Check-In")}</h3>
               <p className="text-yellow-100 text-[11px] text-center mb-4 font-medium leading-relaxed">
                 {dailyCheckinV2Enabled ? (
-                  <>
-                    Check in every day to earn your daily reward.<br/>
-                    <span className="font-bold text-white">Missing a day pauses rewards until you complete 2 consecutive active days.</span>
+                  <>{apText("Check in every day to earn your daily reward.")}<br/>
+                    <span className="font-bold text-white">{apText("Missing a day pauses rewards until you complete 2 consecutive active days.")}</span>
                   </>
                 ) : (
-                  <>
-                    Log in daily to increase your reward.<br/>
-                    <span className="font-bold text-white">Missing a day resets your streak to 0!</span>
+                  <>{apText("Log in daily to increase your reward.")}<br/>
+                    <span className="font-bold text-white">{apText("Missing a day resets your streak to 0!")}</span>
                   </>
                 )}
               </p>
               <div className="flex items-center justify-center gap-3 mb-4 w-full">
                  <div className="flex-1 bg-black/20 rounded-xl px-2 py-3 text-center backdrop-blur-sm border border-white/10">
                     <span className="block text-[9px] text-yellow-200 uppercase tracking-widest mb-1">
-                      {dailyCheckinV2Enabled ? 'Active Days' : 'Current Streak'}
+                      {dailyCheckinV2Enabled ? apText('Active Days') : apText('Current Streak')}
                     </span>
                     <span className="text-2xl font-black text-white">
-                      {dailyCheckinV2Enabled ? activeDays : checkinStreak} <span className="text-sm">Days</span>🔥
+                      {dailyCheckinV2Enabled ? activeDays : checkinStreak} <span className="text-sm">{apText("Days")}</span>🔥
                     </span>
                  </div>
                  <div className="flex-1 bg-black/20 rounded-xl px-2 py-3 text-center backdrop-blur-sm border border-white/10">
                     <span className="block text-[9px] text-yellow-200 uppercase tracking-widest mb-1">
                       {dailyCheckinV2Enabled
-                        ? (canCheckIn ? "Today's Reward" : 'Daily Reward')
-                        : (canCheckIn ? "Today's Reward" : "Tomorrow's Reward")}
+                        ? (canCheckIn ? apText("Today's Reward") : apText('Daily Reward'))
+                        : (canCheckIn ? apText("Today's Reward") : apText("Tomorrow's Reward"))}
                     </span>
                     <span className="text-2xl font-black text-yellow-400">+{dailyRewardAmt}</span>
                  </div>
@@ -5386,45 +5334,40 @@ export default function Home() {
 
               {dailyCheckinV2Enabled && checkinRecoveryDays < 2 && (
                 <div className="w-full mb-4 rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-center">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-yellow-100">
-                    Recovery: {checkinRecoveryDays}/2 Active Days
-                  </span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-yellow-100">{apText("Recovery:") + " "}{checkinRecoveryDays}{apText("/2 Active Days")}</span>
                   {!checkinRewardEligible && (
-                    <span className="block mt-1 text-[10px] font-bold text-white">
-                      Daily reward is paused today.
-                    </span>
+                    <span className="block mt-1 text-[10px] font-bold text-white">{apText("Daily reward is paused today.")}</span>
                   )}
                 </div>
               )}
 
               <button onClick={handleDailyCheckIn} disabled={!isDataLoaded || !canCheckIn || isSaving} className={`w-full py-3 rounded-xl text-base font-black uppercase tracking-wider transition-all shadow-lg ${(isDataLoaded && canCheckIn) ? 'bg-white text-orange-600 hover:scale-105 active:scale-95' : 'bg-black/30 text-white/50 cursor-not-allowed border border-white/10'}`}>
                 {!isDataLoaded
-                  ? 'Loading...'
+                  ? apText('Loading...')
                   : isSaving
-                    ? (dailyCheckinV2Enabled ? 'Checking In...' : 'Claiming...')
+                    ? (dailyCheckinV2Enabled ? apText('Checking In...') : apText('Claiming...'))
                     : canCheckIn
                       ? (
                           dailyCheckinV2Enabled
-                            ? (dailyRewardAmt > 0 ? 'Claim +100 APXN' : 'Check In • Recovery')
-                            : 'Claim Reward'
+                            ? (dailyRewardAmt > 0 ? apText('Claim +100 APXN') : apText('Check In • Recovery'))
+                            : apText('Claim Reward')
                         )
-                      : 'Come Back Tomorrow'}
+                      : apText('Come Back Tomorrow')}
               </button>
             </div>
           </div>
 
-          <h2 className="text-2xl font-bold text-white mb-4">Daily Tasks</h2>
+          <h2 className="text-2xl font-bold text-white mb-4">{apText("Daily Tasks")}</h2>
 
           <div className="flex flex-col gap-4 mb-6">
             {/* APXN: today's YouTube video, 100 Points once per UTC day */}
             <div className="bg-slate-900/80 border border-red-500/30 rounded-2xl p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="font-bold text-white text-lg flex items-center gap-2">
-                  <YouTubeIcon /> Watch Today's YouTube Video
-                </h3>
-                <p className="text-yellow-400 text-xs">+100 APXN Points</p>
+                <h3 data-apxn-youtube-task className="font-bold text-white text-lg flex items-center gap-2">
+                  <YouTubeIcon />{" " + apText("Watch Today's YouTube Video")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+100 APXN Points")}</p>
                 {!youtubeVideoUrl && !youtubeStatusLoading && (
-                  <p className="text-gray-500 text-[10px] mt-1">New video coming soon</p>
+                  <p className="text-gray-500 text-[10px] mt-1">{apText("New video coming soon")}</p>
                 )}
               </div>
               <button
@@ -5432,17 +5375,16 @@ export default function Home() {
                 disabled={!isDataLoaded || youtubeStatusLoading || youtubeClaimBusy || youtubeVideoDone || !youtubeVideoUrl}
                 className={`${youtubeVideoDone ? 'bg-green-600' : (!isDataLoaded || youtubeStatusLoading || youtubeClaimBusy || !youtubeVideoUrl) ? 'bg-slate-700' : 'bg-[#FF0033]'} px-3 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[90px]`}
               >
-                {youtubeVideoDone ? 'Done ✓' : youtubeStatusLoading || youtubeClaimBusy ? 'Wait..' : !youtubeVideoUrl ? 'SOON' : (taskConfirmStages.youtubeVideo || 0) === 0 ? 'WATCH' : getTaskConfirmLabel({ key: 'youtubeVideo', completed: false })}
+                {youtubeVideoDone ? apText('Done ✓') : youtubeStatusLoading || youtubeClaimBusy ? apText('Wait..') : !youtubeVideoUrl ? apText('SOON') : (taskConfirmStages.youtubeVideo || 0) === 0 ? apText('WATCH') : getTaskConfirmLabel({ key: 'youtubeVideo', completed: false })}
               </button>
             </div>
             <div className="bg-slate-900/80 border border-yellow-500/30 rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-white text-lg">Watch Rewarded Ad</h3>
-                <p className="text-yellow-400 text-xs">+150 APXN Points</p>
+                <h3 className="font-bold text-white text-lg">{apText("Watch Rewarded Ad")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+150 APXN Points")}</p>
 
                 {adRewardCooldown > 0 && (
-                  <p className="text-gray-500 text-[10px] mt-1">
-                    Available in {formatTime(adRewardCooldown)}
+                  <p className="text-gray-500 text-[10px] mt-1">{apText("Available in") + " "}{formatTime(adRewardCooldown)}
                   </p>
                 )}
               </div>
@@ -5466,24 +5408,23 @@ export default function Home() {
                 }`}
               >
                 {!isDataLoaded || !isAdRewardStatusLoaded
-                  ? 'Wait..'
+                  ? apText('Wait..')
                   : isWatchingAd
-                  ? 'Ad...'
+                  ? apText('Ad...')
                   : isWatchingBoostAd || isWatchingRestartAd
-                  ? 'Wait..'
+                  ? apText('Wait..')
                   : adRewardCooldown > 0
-                  ? 'Done ✓'
-                  : 'WATCH'}
+                  ? apText('Done ✓')
+                  : apText('WATCH')}
               </button>
             </div>
             {dailyTelegramLink && (
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-white text-lg">Like Today's Post</h3>
-                <p className="text-yellow-400 text-xs">+100 APXN Points</p>
+                <h3 className="font-bold text-white text-lg">{apText("Like Today's Post")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+100 APXN Points")}</p>
                 {dailyTelegramCooldown > 0 && (
-                  <p className="text-gray-500 text-[10px] mt-1">
-                    Available in {formatTime(dailyTelegramCooldown)}
+                  <p className="text-gray-500 text-[10px] mt-1">{apText("Available in") + " "}{formatTime(dailyTelegramCooldown)}
                   </p>
                 )}
               </div>
@@ -5501,14 +5442,11 @@ export default function Home() {
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between relative overflow-hidden">
               <div className="absolute top-0 right-0 w-2 h-full bg-slate-700"></div>
               <div>
-                <h3 className="font-bold text-white text-lg flex items-center gap-2">
-                  Like Today's X Post
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>
+                <h3 className="font-bold text-white text-lg flex items-center gap-2">{apText("Like Today's X Post")}<svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>
                 </h3>
-                <p className="text-yellow-400 text-xs">+100 APXN Points</p>
+                <p className="text-yellow-400 text-xs">{apText("+100 APXN Points")}</p>
                 {dailyTwitterCooldown > 0 && (
-                  <p className="text-gray-500 text-[10px] mt-1">
-                    Available in {formatTime(dailyTwitterCooldown)}
+                  <p className="text-gray-500 text-[10px] mt-1">{apText("Available in") + " "}{formatTime(dailyTwitterCooldown)}
                   </p>
                 )}
               </div>
@@ -5523,29 +5461,28 @@ export default function Home() {
             )}
           </div>
 
-          <h2 className="text-2xl font-bold text-white mb-4">One-Time Social Tasks</h2>
+          <h2 className="text-2xl font-bold text-white mb-4">{apText("One-Time Social Tasks")}</h2>
 
           <div className="flex flex-col gap-4 mb-8">
             {/* APXN: YouTube subscription task is the FIRST one-time task */}
             <div className="bg-slate-900/80 border border-red-500/30 rounded-2xl p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="font-bold text-white text-lg flex items-center gap-2">
-                  <YouTubeIcon /> Subscribe to Our YouTube Channel
-                </h3>
-                <p className="text-yellow-400 text-xs">+500 APXN Points</p>
+                  <YouTubeIcon />{" " + apText("Subscribe to Our YouTube Channel")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+500 APXN Points")}</p>
               </div>
               <button
                 onClick={handleYoutubeSubscribe}
                 disabled={!isDataLoaded || youtubeStatusLoading || youtubeClaimBusy || youtubeSubscribed || !youtubeChannelUrl}
                 className={`${youtubeSubscribed ? 'bg-green-600' : (!isDataLoaded || youtubeStatusLoading || youtubeClaimBusy || !youtubeChannelUrl) ? 'bg-slate-700' : 'bg-[#FF0033]'} px-3 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[96px]`}
               >
-                {youtubeSubscribed ? 'Done ✓' : youtubeStatusLoading || youtubeClaimBusy ? 'Wait..' : !youtubeChannelUrl ? 'SOON' : (taskConfirmStages.youtubeSubscribe || 0) === 0 ? 'SUBSCRIBE' : getTaskConfirmLabel({ key: 'youtubeSubscribe', completed: false })}
+                {youtubeSubscribed ? apText('Done ✓') : youtubeStatusLoading || youtubeClaimBusy ? apText('Wait..') : !youtubeChannelUrl ? apText('SOON') : (taskConfirmStages.youtubeSubscribe || 0) === 0 ? apText('SUBSCRIBE') : getTaskConfirmLabel({ key: 'youtubeSubscribe', completed: false })}
               </button>
             </div>
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-white text-lg">Join Telegram Channel</h3>
-                <p className="text-yellow-400 text-xs">+500 APXN Points</p>
+                <h3 className="font-bold text-white text-lg">{apText("Join Telegram Channel")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+500 APXN Points")}</p>
               </div>
               <button onClick={handleJoinChannel} disabled={!isDataLoaded || taskCompleted || isSaving} className={`${taskCompleted ? 'bg-green-600' : (!isDataLoaded || isSaving) ? 'bg-slate-700' : 'bg-[#2AABEE]'} px-4 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[80px]`}>
                 {getTaskConfirmLabel({
@@ -5558,8 +5495,8 @@ export default function Home() {
 
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-white text-lg">Join Telegram Group</h3>
-                <p className="text-yellow-400 text-xs">+500 APXN Points</p>
+                <h3 className="font-bold text-white text-lg">{apText("Join Telegram Group")}</h3>
+                <p className="text-yellow-400 text-xs">{apText("+500 APXN Points")}</p>
               </div>
               <button onClick={handleJoinGroup} disabled={!isDataLoaded || groupTaskCompleted || isSaving} className={`${groupTaskCompleted ? 'bg-green-600' : (!isDataLoaded || isSaving) ? 'bg-slate-700' : 'bg-[#229ED9]'} px-4 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[80px]`}>
                 {getTaskConfirmLabel({
@@ -5573,11 +5510,9 @@ export default function Home() {
             <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex items-center justify-between relative overflow-hidden">
               <div className="absolute top-0 right-0 w-2 h-full bg-slate-700"></div>
               <div>
-                <h3 className="font-bold text-white text-lg flex items-center gap-2">
-                  Follow us on X
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>
+                <h3 className="font-bold text-white text-lg flex items-center gap-2">{apText("Follow us on X")}<svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>
                 </h3>
-                <p className="text-yellow-400 text-xs">+500 APXN Points</p>
+                <p className="text-yellow-400 text-xs">{apText("+500 APXN Points")}</p>
               </div>
               <button onClick={handleFollowTwitter} disabled={!isDataLoaded || twitterTaskCompleted || isSaving} className={`${twitterTaskCompleted ? 'bg-green-600' : (!isDataLoaded || isSaving) ? 'bg-slate-700' : 'bg-black border border-slate-700'} px-4 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[80px]`}>
                 {getTaskConfirmLabel({
@@ -5594,36 +5529,29 @@ export default function Home() {
       {activeTab === 'friends' && (
         <div className="flex-1 w-full flex flex-col px-6 pt-4">
           <div className="text-center mb-6 mt-2">
-             <h2 className="text-3xl font-bold text-white mb-2">Invite Friends!</h2>
-             <p className="text-gray-400 text-xs leading-relaxed">
-               Get <span className="text-green-400 font-bold">+5%</span> mining speed for every <span className="text-white">ACTIVE</span> friend.<br/>
-               They get <span className="text-yellow-400 font-bold">1,000 Points</span> welcome bonus!
-             </p>
+             <h2 className="text-3xl font-bold text-white mb-2">{apText("Invite Friends!")}</h2>
+             <p className="text-gray-400 text-xs leading-relaxed">{apText("Get") + " "}<span className="text-green-400 font-bold">+5%</span>{" " + apText("mining speed for every") + " "}<span className="text-white">{apText("ACTIVE")}</span>{" " + apText("friend.")}<br/>{apText("They get") + " "}<span className="text-yellow-400 font-bold">{apText("1,000 Points")}</span>{" " + apText("welcome bonus!")}</p>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center flex flex-col gap-4">
              <div className="flex justify-around mb-2">
                 <div className="flex flex-col">
                   <span className="text-2xl font-bold text-white">{friendsCount}</span>
-                  <span className="text-[10px] text-gray-500 uppercase">Total</span>
+                  <span className="text-[10px] text-gray-500 uppercase">{apText("Total")}</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="text-2xl font-bold text-green-400">{activeFriendsCount}</span>
-                  <span className="text-[10px] text-gray-500 uppercase">Active (24h)</span>
+                  <span className="text-[10px] text-gray-500 uppercase">{apText("Active (24h)")}</span>
                 </div>
              </div>
-             <button onClick={handleInviteFriend} className="w-full bg-yellow-600 py-3 rounded-xl text-white font-bold text-lg shadow-[0_4px_20px_rgba(202,138,4,0.4)] active:scale-95 transition-all">
-               Invite a Friend
-             </button>
-             <button onClick={handleCopyLink} className="w-full bg-slate-800 py-3 rounded-xl text-gray-300 font-bold active:scale-95 transition-all">
-               Copy Invite Link
-             </button>
+             <button onClick={handleInviteFriend} className="w-full bg-yellow-600 py-3 rounded-xl text-white font-bold text-lg shadow-[0_4px_20px_rgba(202,138,4,0.4)] active:scale-95 transition-all">{apText("Invite a Friend")}</button>
+             <button onClick={handleCopyLink} className="w-full bg-slate-800 py-3 rounded-xl text-gray-300 font-bold active:scale-95 transition-all">{apText("Copy Invite Link")}</button>
           </div>
 
           <div className="mt-8 w-full flex flex-col gap-3 pb-8">
-            <h3 className="text-white font-bold text-sm border-b border-slate-800 pb-2">My Referrals ({friendsList.length})</h3>
+            <h3 className="text-white font-bold text-sm border-b border-slate-800 pb-2">{apText("My Referrals (")}{friendsList.length})</h3>
             {friendsList.length === 0 ? (
-              <p className="text-gray-500 text-xs text-center mt-4">You haven't invited anyone yet.</p>
+              <p className="text-gray-500 text-xs text-center mt-4">{apText("You haven't invited anyone yet.")}</p>
             ) : (
               friendsList.map((friend, index) => {
                 const isActive = friend.last_claim >= new Date(Date.now() - 86400000).toISOString();
@@ -5631,10 +5559,10 @@ export default function Home() {
                   <div key={index} className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 flex justify-between items-center transition-all hover:border-slate-700">
                     <div className="flex items-center gap-3">
                       {getFlagIcon(friend.country)}
-                      <span className="text-white font-bold text-sm">{friend.first_name || 'Miner'}</span>
+                      <span className="text-white font-bold text-sm">{friend.first_name || apText('Miner')}</span>
                     </div>
                     <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-md ${isActive ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}`}>
-                      {isActive ? 'Active' : 'Inactive'}
+                      {isActive ? apText('Active') : apText('Inactive')}
                     </span>
                   </div>
                 );
@@ -5646,17 +5574,14 @@ export default function Home() {
 
       {activeTab === 'boosts' && (
         <div className="flex-1 w-full flex flex-col px-4 pt-4 overflow-y-auto">
-          <h2 className="text-2xl font-bold text-white mb-2 text-center">Upgrade Store 🛒</h2>
+          <h2 className="text-2xl font-bold text-white mb-2 text-center">{apText("Upgrade Store 🛒")}</h2>
 
           <div className="mt-2 mb-6 bg-red-900/40 border border-red-500/50 rounded-lg p-4 shadow-lg shadow-red-900/20">
             <div className="flex items-start gap-3">
               <span className="text-xl">⚠️</span>
               <div>
-                <h3 className="text-red-400 font-bold text-sm tracking-wide uppercase mb-1">
-                  KYC — APXN Membership & Loyalty
-                </h3>
-                <p className="text-gray-300 text-[11px] leading-relaxed">
-                  To participate in the APXN Membership & Loyalty program, users must unlock at least <strong className="text-white bg-red-500/20 px-1 rounded">2 stages in EVERY level</strong>. Completing the required stages will unlock your <strong className="text-yellow-400">Verified APXN Points</strong> and allow you to progress toward higher APXN levels. <span className="text-red-300 font-bold">🔒 This feature is currently Coming Soon.</span>
+                <h3 className="text-red-400 font-bold text-sm tracking-wide uppercase mb-1">{apText("KYC — APXN Membership & Loyalty")}</h3>
+                <p className="text-gray-300 text-[11px] leading-relaxed">{apText("To participate in the APXN Membership & Loyalty program, users must unlock at least") + " "}<strong className="text-white bg-red-500/20 px-1 rounded">{apText("2 stages in EVERY level")}</strong>{apText(". Completing the required stages will unlock your") + " "}<strong className="text-yellow-400">{apText("Verified APXN Points")}</strong>{" " + apText("and allow you to progress toward higher APXN levels.") + " "}<span className="text-red-300 font-bold">{apText("🔒 This feature is currently Coming Soon.")}</span>
                 </p>
               </div>
             </div>
@@ -5666,17 +5591,11 @@ export default function Home() {
     <span className="text-2xl">🎁</span>
 
     <div>
-      <h3 className="text-yellow-300 font-bold text-sm tracking-wide uppercase">
-        Completion Bonus
-      </h3>
+      <h3 className="text-yellow-300 font-bold text-sm tracking-wide uppercase">{apText("Completion Bonus")}</h3>
 
-      <p className="text-white font-bold text-lg mt-1">
-        +20,000 APXN Points
-      </p>
+      <p className="text-white font-bold text-lg mt-1">{apText("+20,000 APXN Points")}</p>
 
-      <p className="text-gray-300 text-[11px] mt-1 leading-relaxed">
-        Complete all levels to receive this bonus.
-      </p>
+      <p className="text-gray-300 text-[11px] mt-1 leading-relaxed">{apText("Complete all levels to receive this bonus.")}</p>
     </div>
   </div>
 </div>
@@ -5714,7 +5633,7 @@ export default function Home() {
           ].map((level, index) => (
             <div key={index} className="mb-8 w-full">
               <h2 className="text-lg font-semibold mb-4 border-b border-slate-700 pb-2 text-white flex items-center gap-2">
-                {level.title}
+                {apText(level.title)}
               </h2>
 
               <div className="grid grid-cols-2 gap-3">
@@ -5723,18 +5642,16 @@ export default function Home() {
                     key={idx}
                     className="relative bg-slate-900 border border-slate-800 rounded-xl p-3 overflow-hidden grayscale opacity-75 transition-all hover:grayscale-0 hover:opacity-100 shadow-md"
                   >
-                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">
-                      🔒 Soon
-                    </div>
+                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{apText("🔒 Soon")}</div>
                     <div className="text-center mt-4">
-                      <h3 className="font-bold text-sm text-gray-200">{item.name}</h3>
+                      <h3 className="font-bold text-sm text-gray-200">{apText(item.name)}</h3>
                       <div className="text-green-400 text-[11px] font-bold mt-1">{item.boost}</div>
 
                       <button
                         disabled
                         className="mt-3 w-full bg-slate-800 text-gray-400 py-2 rounded-lg text-xs font-bold cursor-not-allowed border border-slate-700"
                       >
-                        {item.price} {level.currency}
+                        {item.price} {apText(level.currency)}
                       </button>
                     </div>
                   </div>
@@ -5748,9 +5665,9 @@ export default function Home() {
       {activeTab === 'discover' && (
         <div className="flex-1 w-full flex flex-col overflow-y-auto pb-10">
           <div className="w-full bg-slate-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-20 flex justify-around p-2">
-             <button onClick={() => setDiscoverView('about')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'about' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>About</button>
-             <button onClick={() => setDiscoverView('roadmap')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'roadmap' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>Apex Roadmap</button>
-             <button onClick={() => setDiscoverView('whitepaper')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'whitepaper' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>Whitepaper</button>
+             <button onClick={() => setDiscoverView('about')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'about' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>{apText("About")}</button>
+             <button onClick={() => setDiscoverView('roadmap')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'roadmap' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>{apText("Apex Roadmap")}</button>
+             <button onClick={() => setDiscoverView('whitepaper')} className={`py-2 px-4 rounded-lg text-xs font-bold transition-colors ${discoverView === 'whitepaper' ? 'bg-yellow-600 text-slate-900' : 'text-gray-400 hover:text-white'}`}>{apText("Whitepaper")}</button>
           </div>
 
           {discoverView === 'about' && (
@@ -5758,84 +5675,71 @@ export default function Home() {
                 <div className="w-full py-12 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-b border-yellow-500/30 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl">
                    <div className="absolute inset-0 bg-black/40 mix-blend-overlay"></div>
                    <div className="w-20 h-20 bg-yellow-500/20 rounded-full flex items-center justify-center mb-4 border border-yellow-400/50 shadow-[0_0_30px_rgba(234,179,8,0.5)] z-10">
-                      <Image src="/logo2.png" alt="Apex Logo" width={60} height={60} className="rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.4)] object-cover w-full h-full" />
+                      <Image src="/logo2.png" alt={apText("Apex Logo")} width={60} height={60} className="rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.4)] object-cover w-full h-full" />
                    </div>
                    <h1 className="text-4xl font-black text-white mb-2 z-10">Apex Network</h1>
                    <div className="flex gap-2 mt-2 z-10">
                       <span className="flex items-center gap-1 text-yellow-500 font-bold text-[10px] border border-yellow-500/30 px-3 py-1 rounded-full bg-yellow-900/30">
-                        <img src="/binance-logo-1.png" alt="Binance" className="w-3 h-3 object-contain" /> BSC BEP-20
-                      </span>
+                        <img src="/binance-logo-1.png" alt="Binance" className="w-3 h-3 object-contain" />{" " + apText("BSC BEP-20")}</span>
                       <span className="flex items-center gap-1 text-cyan-400 font-bold text-[10px] border border-cyan-500/30 px-3 py-1 rounded-full bg-cyan-900/30">
-                        <span>🧭</span> APXN ROADMAP
-                      </span>
+                        <span>🧭</span>{" " + apText("APXN ROADMAP")}</span>
                    </div>
                 </div>
 
                 <div className="px-6 w-full mt-8">
-                   <p className="text-gray-300 text-sm leading-relaxed mb-8 font-medium text-center">
-                     Apex Network is a Telegram-based Web3 ecosystem for mining APXN Points, daily participation and referrals, with a planned DEX, testnet and mainnet.
-                   </p>
+                   <p className="text-gray-300 text-sm leading-relaxed mb-8 font-medium text-center">{apText("Apex Network is a Telegram-based Web3 ecosystem for mining APXN Points, daily participation and referrals, with a planned DEX, testnet and mainnet.")}</p>
 
-                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">Core Features</h2>
+                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">{apText("Core Features")}</h2>
                    <div className="grid grid-cols-2 gap-3 mb-8">
                       <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
                          <span className="text-3xl block mb-2">⚡</span>
-                         <h3 className="font-bold text-white text-sm">Cloud Mining</h3>
-                         <p className="text-gray-400 text-[10px] mt-1">Automated APXN points generation.</p>
+                         <h3 className="font-bold text-white text-sm">{apText("Cloud Mining")}</h3>
+                         <p className="text-gray-400 text-[10px] mt-1">{apText("Automated APXN points generation.")}</p>
                       </div>
                       <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
                          <span className="text-3xl block mb-2">🛡️</span>
-                         <h3 className="font-bold text-white text-sm">BEP-20 Token</h3>
-                         <p className="text-gray-400 text-[10px] mt-1">BSC token contract information is publicly accessible.</p>
+                         <h3 className="font-bold text-white text-sm">{apText("BEP-20 Token")}</h3>
+                         <p className="text-gray-400 text-[10px] mt-1">{apText("BSC token contract information is publicly accessible.")}</p>
                       </div>
                       <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
                          <span className="text-3xl block mb-2">🚀</span>
-                         <h3 className="font-bold text-white text-sm">APXN DEX</h3>
-                         <p className="text-gray-400 text-[10px] mt-1">APXN DEX launch planned for Q3 2027.</p>
+                         <h3 className="font-bold text-white text-sm">{apText("APXN DEX")}</h3>
+                         <p className="text-gray-400 text-[10px] mt-1">{apText("APXN DEX launch planned for Q3 2027.")}</p>
                       </div>
                       <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center">
                          <span className="text-3xl block mb-2">👥</span>
-                         <h3 className="font-bold text-white text-sm">Community</h3>
-                         <p className="text-gray-400 text-[10px] mt-1">Earn massive referral rewards.</p>
+                         <h3 className="font-bold text-white text-sm">{apText("Community")}</h3>
+                         <p className="text-gray-400 text-[10px] mt-1">{apText("Earn massive referral rewards.")}</p>
                       </div>
                    </div>
 
-                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">Join Our Community</h2>
+                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">{apText("Join Our Community")}</h2>
                    <div className="flex flex-col gap-3 w-full mb-8">
                      <button onClick={() => window.open('https://t.me/ApexMiner_Official', '_blank')} className="w-full bg-[#2AABEE] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
-                        <span>📢</span> Official Channel
-                     </button>
+                        <span>📢</span>{" " + apText("Official Channel")}</button>
                      <button onClick={() => window.open('https://t.me/ApexMinerGroup', '_blank')} className="w-full bg-[#229ED9] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
-                        <span>💬</span> Global Group
-                     </button>
+                        <span>💬</span>{" " + apText("Global Group")}</button>
                      <button onClick={() => window.open('https://x.com/ApexNetworkApp', '_blank')} className="w-full bg-black border border-slate-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>
-                        Official X (Twitter)
-                     </button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="w-4 h-4 fill-white"><g><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></g></svg>{apText("Official X (Twitter)")}</button>
                    </div>
 
-                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">Official Links</h2>
+                   <h2 className="text-2xl font-bold text-white mb-4 border-b border-slate-800 pb-2">{apText("Official Links")}</h2>
                    <div className="flex flex-col gap-3 w-full mb-10">
                      <button onClick={() => window.open('https://apxn.network', '_blank')} className="w-full bg-slate-900 border border-yellow-500/30 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
-                        <span>🌐</span> apxn.network
-                     </button>
+                        <span>🌐</span>{" " + apText("apxn.network")}</button>
                      <button onClick={handleCopyEmail} className="w-full bg-slate-900 border border-slate-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform">
-                        <span>📧</span> Support : contact@apxn.network
-                     </button>
+                        <span>📧</span>{" " + apText("Support : contact@apxn.network")}</button>
                    </div>
 
                    <div className="bg-gradient-to-br from-red-950/60 to-black p-5 rounded-2xl border border-red-900/50 shadow-[0_10px_30px_rgba(153,27,27,0.3)] mb-8 relative overflow-hidden">
                      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-600 to-red-900"></div>
                      <div className="flex items-center gap-2 mb-3">
                        <span className="text-red-500 text-xl">⚠️</span>
-                       <h3 className="text-red-500 font-black tracking-widest text-sm uppercase">Legal Disclaimer</h3>
+                       <h3 className="text-red-500 font-black tracking-widest text-sm uppercase">{apText("Legal Disclaimer")}</h3>
                      </div>
                      <p className="text-gray-400 text-[11px] leading-relaxed mb-3 font-medium">
-                       <strong className="text-gray-200">NOT FINANCIAL ADVICE:</strong> The information provided within the Apex Network application, whitepaper, and roadmap does not constitute investment, financial, or trading advice.
-                     </p>
-                     <p className="text-gray-500 text-[10px] leading-relaxed">
-                       APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.
-                     </p>
+                       <strong className="text-gray-200">{apText("NOT FINANCIAL ADVICE:")}</strong>{" " + apText("The information provided within the Apex Network application, whitepaper, and roadmap does not constitute investment, financial, or trading advice.")}</p>
+                     <p className="text-gray-500 text-[10px] leading-relaxed">{apText("APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.")}</p>
                    </div>
                 </div>
              </div>
@@ -5843,128 +5747,128 @@ export default function Home() {
 
           {discoverView === 'roadmap' && (
              <div className="px-6 pt-8 w-full">
-                <h2 className="text-2xl font-black text-white mb-2 text-center uppercase tracking-widest">APXN Roadmap</h2>
-                <p className="text-gray-400 text-xs text-center mb-8">Q4 2026 — Q2 2028</p>
+                <h2 className="text-2xl font-black text-white mb-2 text-center uppercase tracking-widest">{apText("APXN Roadmap")}</h2>
+                <p className="text-gray-400 text-xs text-center mb-8">{apText("Q4 2026 — Q2 2028")}</p>
                 <div className="relative border-l-2 border-slate-700 ml-3 pl-6 space-y-10 pb-8">
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-yellow-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-yellow-400 text-lg mb-1">Q4 2026: Mining, Tasks & Referrals</h3>
+                    <h3 className="font-black text-yellow-400 text-lg mb-1">{apText("Q4 2026: Mining, Tasks & Referrals")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>APXN Points mining and daily participation</li>
-                      <li>Referrals, social and daily tasks, upgrades and staking</li>
-                      <li>Continued Telegram Mini App improvements</li>
+                      <li>{apText("APXN Points mining and daily participation")}</li>
+                      <li>{apText("Referrals, social and daily tasks, upgrades and staking")}</li>
+                      <li>{apText("Continued Telegram Mini App improvements")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-blue-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-blue-400 text-lg mb-1">Q1 2027: APXN Membership & Loyalty KYC</h3>
+                    <h3 className="font-black text-blue-400 text-lg mb-1">{apText("Q1 2027: APXN Membership & Loyalty KYC")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Launch APXN Membership & Loyalty KYC</li>
-                      <li>Display 100 APXN in the accounts of 10,000 Badge holders who complete the APXN Membership & Loyalty KYC tasks</li>
-                      <li>The first airdrop can be claimed in Q2 2027 according to the official claim rules</li>
+                      <li>{apText("Launch APXN Membership & Loyalty KYC")}</li>
+                      <li>{apText("Display 100 APXN in the accounts of 10,000 Badge holders who complete the APXN Membership & Loyalty KYC tasks")}</li>
+                      <li>{apText("The first airdrop can be claimed in Q2 2027 according to the official claim rules")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-purple-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-purple-400 text-lg mb-1">Q2 2027: Development, Partnerships & Airdrops</h3>
+                    <h3 className="font-black text-purple-400 text-lg mb-1">{apText("Q2 2027: Development, Partnerships & Airdrops")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Continue APXN development, partnerships and marketing</li>
-                      <li>Launch the second airdrop using approximately 2,000,000 APXN from the partnerships, marketing, development and airdrop fund</li>
-                      <li>Open claims for the first and second airdrops</li>
+                      <li>{apText("Continue APXN development, partnerships and marketing")}</li>
+                      <li>{apText("Launch the second airdrop using approximately 2,000,000 APXN from the partnerships, marketing, development and airdrop fund")}</li>
+                      <li>{apText("Open claims for the first and second airdrops")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-green-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-green-400 text-lg mb-1">Q3 2027: APXN DEX & CEX Launchpad</h3>
+                    <h3 className="font-black text-green-400 text-lg mb-1">{apText("Q3 2027: APXN DEX & CEX Launchpad")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Launch APXN DEX</li>
-                      <li>Launch a Launchpad on centralized exchanges (CEX)</li>
+                      <li>{apText("Launch APXN DEX")}</li>
+                      <li>{apText("Launch a Launchpad on centralized exchanges (CEX)")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-orange-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-orange-400 text-lg mb-1">Q4 2027: Testnet & Exchange Listings</h3>
+                    <h3 className="font-black text-orange-400 text-lg mb-1">{apText("Q4 2027: Testnet & Exchange Listings")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Launch the APXN testnet</li>
-                      <li>Target APXN listings on CEX and DEX platforms</li>
+                      <li>{apText("Launch the APXN testnet")}</li>
+                      <li>{apText("Target APXN listings on CEX and DEX platforms")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-cyan-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-cyan-400 text-lg mb-1">Q1 2028: Mainnet Preparation & New Products</h3>
+                    <h3 className="font-black text-cyan-400 text-lg mb-1">{apText("Q1 2028: Mainnet Preparation & New Products")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Prepare the APXN mainnet</li>
-                      <li>Launch new products within the APXN ecosystem</li>
+                      <li>{apText("Prepare the APXN mainnet")}</li>
+                      <li>{apText("Launch new products within the APXN ecosystem")}</li>
                     </ul>
                   </div>
                   <div className="relative">
                     <span className="absolute -left-[31px] top-1 w-4 h-4 bg-emerald-500 rounded-full ring-4 ring-slate-950"></span>
-                    <h3 className="font-black text-emerald-400 text-lg mb-1">Q2 2028: APXN Mainnet Launch</h3>
+                    <h3 className="font-black text-emerald-400 text-lg mb-1">{apText("Q2 2028: APXN Mainnet Launch")}</h3>
                     <ul className="text-gray-400 text-xs leading-relaxed list-disc ml-4 space-y-1">
-                      <li>Launch the APXN mainnet</li>
+                      <li>{apText("Launch the APXN mainnet")}</li>
                     </ul>
                   </div>
                 </div>
                 <div className="mt-10 mb-8">
-                  <h3 className="text-center text-gray-400 font-black tracking-widest text-[10px] uppercase mb-6">Core Project Flow</h3>
+                  <h3 className="text-center text-gray-400 font-black tracking-widest text-[10px] uppercase mb-6">{apText("Core Project Flow")}</h3>
                   <div className="flex flex-col gap-2 items-center">
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">Mining, Tasks & Referrals (Q4 2026)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("Mining, Tasks & Referrals (Q4 2026)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">APXN Membership & Loyalty KYC (Q1 2027)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("APXN Membership & Loyalty KYC (Q1 2027)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">First & Second Airdrop Claims (Q2 2027)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("First & Second Airdrop Claims (Q2 2027)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">APXN DEX & CEX Launchpad (Q3 2027)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("APXN DEX & CEX Launchpad (Q3 2027)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">APXN Testnet & CEX / DEX Listings (Q4 2027)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("APXN Testnet & CEX / DEX Listings (Q4 2027)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">Mainnet Preparation & Products (Q1 2028)</div>
+                    <div className="bg-slate-900 border border-slate-700 text-gray-300 px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("Mainnet Preparation & Products (Q1 2028)")}</div>
                     <div className="h-4 w-[2px] bg-yellow-500"></div>
-                    <div className="bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-400 text-white px-4 py-2 rounded-lg text-xs font-bold text-center">APXN Mainnet (Q2 2028)</div>
+                    <div className="bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-400 text-white px-4 py-2 rounded-lg text-xs font-bold text-center">{apText("APXN Mainnet (Q2 2028)")}</div>
                   </div>
                 </div>
                 <div className="bg-slate-900/80 border border-yellow-600/30 rounded-xl p-4 mb-8">
-                  <h3 className="font-bold text-yellow-400 text-sm mb-2">Roadmap Amendment Notice</h3>
-                  <p className="text-gray-400 text-[11px] leading-relaxed">APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.</p>
+                  <h3 className="font-bold text-yellow-400 text-sm mb-2">{apText("Roadmap Amendment Notice")}</h3>
+                  <p className="text-gray-400 text-[11px] leading-relaxed">{apText("APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.")}</p>
                 </div>
              </div>
           )}
 
           {discoverView === 'whitepaper' && (
              <div className="px-6 pt-6 w-full">
-                <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 text-center uppercase tracking-widest mb-2">APXN Whitepaper</h1>
-                <p className="text-gray-400 text-[11px] text-center mb-7">Overview • Tokenomics • Community Rewards</p>
+                <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 text-center uppercase tracking-widest mb-2">{apText("APXN Whitepaper")}</h1>
+                <p className="text-gray-400 text-[11px] text-center mb-7">{apText("Overview • Tokenomics • Community Rewards")}</p>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Apex Network Ecosystem</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Apex Network Ecosystem")}</h2>
                 <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 mb-7">
-                  <p className="text-gray-300 text-xs leading-relaxed">APXN begins as a Telegram Mini App featuring APXN Points mining, daily tasks, referrals, boosts and staking. The roadmap extends toward APXN DEX, an APXN testnet and an APXN mainnet.</p>
-                  <p className="text-gray-400 text-[11px] leading-relaxed mt-3">APXN Points are in-app participation points, distinct from transferable on-chain APXN tokens. Token allocation follows official eligibility rules.</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("APXN begins as a Telegram Mini App featuring APXN Points mining, daily tasks, referrals, boosts and staking. The roadmap extends toward APXN DEX, an APXN testnet and an APXN mainnet.")}</p>
+                  <p className="text-gray-400 text-[11px] leading-relaxed mt-3">{apText("APXN Points are in-app participation points, distinct from transferable on-chain APXN tokens. Token allocation follows official eligibility rules.")}</p>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">APXN Membership & Loyalty KYC & Airdrops</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("APXN Membership & Loyalty KYC & Airdrops")}</h2>
                 <div className="bg-slate-900/80 border border-blue-500/40 rounded-xl p-4 mb-7 space-y-3">
-                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">Q1 2027:</strong> Launch APXN Membership & Loyalty KYC. Display 100 APXN in the accounts of 10,000 Badge holders who complete the required APXN Membership & Loyalty KYC tasks.</p>
-                  <p className="text-gray-300 text-xs leading-relaxed">The displayed first-airdrop reward is not an immediate on-chain transfer. Its claim is scheduled for Q2 2027.</p>
-                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">Q2 2027:</strong> Launch the second airdrop, allocating approximately <strong className="text-yellow-400">2,000,000 APXN</strong> from the partnerships, marketing, development and airdrop fund. Open claims for the first and second airdrops.</p>
-                  <p className="text-gray-400 text-[11px] leading-relaxed">The 63,000,000 APXN community allocation spans seven levels based on verified APXN Points. Final distribution rules will be published officially.</p>
+                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">{apText("Q1 2027:")}</strong>{" " + apText("Launch APXN Membership & Loyalty KYC. Display 100 APXN in the accounts of 10,000 Badge holders who complete the required APXN Membership & Loyalty KYC tasks.")}</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("The displayed first-airdrop reward is not an immediate on-chain transfer. Its claim is scheduled for Q2 2027.")}</p>
+                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">{apText("Q2 2027:")}</strong>{" " + apText("Launch the second airdrop, allocating approximately") + " "}<strong className="text-yellow-400">2,000,000 APXN</strong>{" " + apText("from the partnerships, marketing, development and airdrop fund. Open claims for the first and second airdrops.")}</p>
+                  <p className="text-gray-400 text-[11px] leading-relaxed">{apText("The 63,000,000 APXN community allocation spans seven levels based on verified APXN Points. Final distribution rules will be published officially.")}</p>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Seven Levels & Community Distribution</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Seven Levels & Community Distribution")}</h2>
                 <div className="bg-slate-900/80 border border-yellow-600/40 rounded-xl p-4 mb-7 space-y-3">
-                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">63,000,000 APXN</strong> are allocated to the community across seven levels. Each level will have its own dedicated APXN allocation, and each user's level depends on verified APXN Points.</p>
-                  <p className="text-gray-300 text-xs leading-relaxed">Within each level, tokens are distributed proportionally to each eligible user's verified APXN Points compared with the total verified APXN Points of eligible users in the same level. Users within the same level do not automatically receive equal amounts.</p>
-                  <p className="text-gray-300 text-xs leading-relaxed">A user's level and APXN allocation will appear on the Dashboard only after successfully completing <strong className="text-white">all stages of APXN Membership & Loyalty KYC</strong>.</p>
-                  <p className="text-gray-400 text-[11px] leading-relaxed">Final allocations for all seven levels will be determined and officially announced before the distribution and listing planned in this Whitepaper.</p>
+                  <p className="text-gray-300 text-xs leading-relaxed"><strong className="text-white">63,000,000 APXN</strong>{" " + apText("are allocated to the community across seven levels. Each level will have its own dedicated APXN allocation, and each user's level depends on verified APXN Points.")}</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("Within each level, tokens are distributed proportionally to each eligible user's verified APXN Points compared with the total verified APXN Points of eligible users in the same level. Users within the same level do not automatically receive equal amounts.")}</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("A user's level and APXN allocation will appear on the Dashboard only after successfully completing") + " "}<strong className="text-white">{apText("all stages of APXN Membership & Loyalty KYC")}</strong>.</p>
+                  <p className="text-gray-400 text-[11px] leading-relaxed">{apText("Final allocations for all seven levels will be determined and officially announced before the distribution and listing planned in this Whitepaper.")}</p>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Early Access Badge Guidelines</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Early Access Badge Guidelines")}</h2>
                 <div className="bg-slate-900/80 border border-blue-500/40 rounded-xl p-4 mb-7">
-                  <p className="text-gray-300 text-xs leading-relaxed">APXN will publish special official instructions for the Badge, including eligibility, activity requirements, benefits and the conditions for keeping the Badge. The final rules will be announced through official APXN channels.</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("APXN will publish special official instructions for the Badge, including eligibility, activity requirements, benefits and the conditions for keeping the Badge. The final rules will be announced through official APXN channels.")}</p>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Tokenomics — 100 Million APXN</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Tokenomics — 100 Million APXN")}</h2>
                 <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 mb-4">
-                  <div className="flex justify-between gap-2 items-center mb-3"><span className="text-gray-400 text-xs">Total Supply</span><strong className="text-yellow-400 text-sm">100,000,000 APXN</strong></div>
+                  <div className="flex justify-between gap-2 items-center mb-3"><span className="text-gray-400 text-xs">{apText("Total Supply")}</span><strong className="text-yellow-400 text-sm">100,000,000 APXN</strong></div>
                   <div className="flex h-4 overflow-hidden rounded-full w-full gap-[2px]">
                     <div className="h-full bg-blue-500" style={{ width: '63%' }}></div>
                     <div className="h-full bg-purple-500" style={{ width: '15%' }}></div>
@@ -5976,62 +5880,62 @@ export default function Home() {
                 <div className="space-y-3 mb-8">
                   <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-white font-bold text-sm">Community</h3>
+                      <h3 className="text-white font-bold text-sm">{apText("Community")}</h3>
                       <span className="bg-blue-600 text-white px-2 py-1 rounded text-[10px] font-black">63%</span>
                     </div>
                     <p className="text-yellow-400 text-xs font-black mt-2">63,000,000 APXN</p>
-                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">Community allocation across seven levels based on verified APXN Points and officially announced distribution conditions.</p>
+                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{apText("Community allocation across seven levels based on verified APXN Points and officially announced distribution conditions.")}</p>
                   </div>
                   <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-white font-bold text-sm">Listings & Exchanges</h3>
+                      <h3 className="text-white font-bold text-sm">{apText("Listings & Exchanges")}</h3>
                       <span className="bg-purple-600 text-white px-2 py-1 rounded text-[10px] font-black">15%</span>
                     </div>
                     <p className="text-yellow-400 text-xs font-black mt-2">15,000,000 APXN</p>
-                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">Reserved for exchange listings and platform requirements.</p>
+                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{apText("Reserved for exchange listings and platform requirements.")}</p>
                   </div>
                   <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-white font-bold text-sm">Partnerships, Marketing, Development & Airdrops</h3>
+                      <h3 className="text-white font-bold text-sm">{apText("Partnerships, Marketing, Development & Airdrops")}</h3>
                       <span className="bg-amber-600 text-white px-2 py-1 rounded text-[10px] font-black">15%</span>
                     </div>
                     <p className="text-yellow-400 text-xs font-black mt-2">15,000,000 APXN</p>
-                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">Includes approximately 2,000,000 APXN for the second airdrop. This is included in the 15 million allocation, not additional supply.</p>
+                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{apText("Includes approximately 2,000,000 APXN for the second airdrop. This is included in the 15 million allocation, not additional supply.")}</p>
                   </div>
                   <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-white font-bold text-sm">Project Team</h3>
+                      <h3 className="text-white font-bold text-sm">{apText("Project Team")}</h3>
                       <span className="bg-orange-600 text-white px-2 py-1 rounded text-[10px] font-black">5%</span>
                     </div>
                     <p className="text-yellow-400 text-xs font-black mt-2">5,000,000 APXN</p>
-                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">Reserved for the APXN project team.</p>
+                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{apText("Reserved for the APXN project team.")}</p>
                   </div>
                   <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-white font-bold text-sm">CEX Launchpad</h3>
+                      <h3 className="text-white font-bold text-sm">{apText("CEX Launchpad")}</h3>
                       <span className="bg-pink-600 text-white px-2 py-1 rounded text-[10px] font-black">2%</span>
                     </div>
                     <p className="text-yellow-400 text-xs font-black mt-2">2,000,000 APXN</p>
-                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">A separate allocation for the planned CEX Launchpad in Q3 2027.</p>
+                    <p className="text-gray-400 text-[11px] leading-relaxed mt-2">{apText("A separate allocation for the planned CEX Launchpad in Q3 2027.")}</p>
                   </div>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Launchpad, DEX & Mainnet</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Launchpad, DEX & Mainnet")}</h2>
                 <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 mb-7">
-                  <p className="text-gray-300 text-xs leading-relaxed">Q3 2027 targets APXN DEX and CEX Launchpad. Q4 2027 targets APXN testnet and CEX/DEX listings. Q1 2028 covers mainnet preparation and new products, followed by the planned APXN mainnet launch in Q2 2028.</p>
-                  <p className="text-gray-400 text-[11px] leading-relaxed mt-3">Launchpad pricing, eligible exchanges and participation conditions will be announced when confirmed. No active token sale is implied.</p>
+                  <p className="text-gray-300 text-xs leading-relaxed">{apText("Q3 2027 targets APXN DEX and CEX Launchpad. Q4 2027 targets APXN testnet and CEX/DEX listings. Q1 2028 covers mainnet preparation and new products, followed by the planned APXN mainnet launch in Q2 2028.")}</p>
+                  <p className="text-gray-400 text-[11px] leading-relaxed mt-3">{apText("Launchpad pricing, eligible exchanges and participation conditions will be announced when confirmed. No active token sale is implied.")}</p>
                 </div>
 
-                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">Smart Contract & Transparency</h2>
+                <h2 className="text-lg font-bold text-white border-b border-slate-700 pb-2 mb-4">{apText("Smart Contract & Transparency")}</h2>
                 <div className="bg-slate-900/80 border border-emerald-500/40 rounded-xl p-4 mb-7">
-                  <p className="text-gray-300 text-[11px] leading-relaxed mb-3">APXN's BSC BEP-20 contract details are available below. BscScan verification is not the same as an independent security audit.</p>
-                  <div className="bg-black/50 p-2 rounded-lg border border-slate-700"><span className="block text-[9px] text-gray-500 uppercase mb-1">Contract Address (BSC BEP-20)</span><span className="block text-[11px] font-mono text-yellow-400 break-all">0x88074bA197BBB0a3AFF891E52d05764F98509956</span></div>
-                  <a href="https://bscscan.com/token/0x88074bA197BBB0a3AFF891E52d05764F98509956#transactions" target="_blank" rel="noopener noreferrer" className="mt-3 w-full bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 py-2 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-2 hover:bg-emerald-600/40 transition-colors">🔍 View on BscScan</a>
+                  <p className="text-gray-300 text-[11px] leading-relaxed mb-3">{apText("APXN's BSC BEP-20 contract details are available below. BscScan verification is not the same as an independent security audit.")}</p>
+                  <div className="bg-black/50 p-2 rounded-lg border border-slate-700"><span className="block text-[9px] text-gray-500 uppercase mb-1">{apText("Contract Address (BSC BEP-20)")}</span><span className="block text-[11px] font-mono text-yellow-400 break-all">0x88074bA197BBB0a3AFF891E52d05764F98509956</span></div>
+                  <a href="https://bscscan.com/token/0x88074bA197BBB0a3AFF891E52d05764F98509956#transactions" target="_blank" rel="noopener noreferrer" className="mt-3 w-full bg-emerald-600/20 border border-emerald-500/50 text-emerald-400 py-2 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-2 hover:bg-emerald-600/40 transition-colors">{apText("🔍 View on BscScan")}</a>
                 </div>
 
                 <div className="bg-gradient-to-br from-red-950/40 to-black border border-red-900/40 rounded-xl p-4 mb-8">
-                  <h3 className="font-bold text-red-400 text-sm mb-2">Important Notice</h3>
-                  <p className="text-gray-400 text-[11px] leading-relaxed">This whitepaper is informational, not financial advice or a guarantee of returns, prices or listing. APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.</p>
+                  <h3 className="font-bold text-red-400 text-sm mb-2">{apText("Important Notice")}</h3>
+                  <p className="text-gray-400 text-[11px] leading-relaxed">{apText("This whitepaper is informational, not financial advice or a guarantee of returns, prices or listing. APXN reserves the full right to revise the roadmap, milestones and dates according to events, changing global financial market conditions and force majeure circumstances. Dates are targets, not guarantees.")}</p>
                 </div>
              </div>
           )}
@@ -6039,20 +5943,20 @@ export default function Home() {
       )}
 
       <div className="fixed bottom-0 left-0 w-full bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 p-2 flex justify-between items-center z-50 px-2">
-        <button onClick={() => setActiveTab('mine')} className={`flex flex-col items-center justify-center gap-1 flex-1 h-12 ${activeTab === 'mine' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
-          <span className="text-xl leading-none">⛏️</span><span className="text-[10px] font-bold leading-none mt-1">Mine</span>
+        <button data-apxn-tab="mine" aria-current={activeTab === 'mine' ? 'page' : undefined} onClick={() => setActiveTab('mine')} className={`flex flex-col items-center justify-center gap-1 min-w-0 flex-1 min-h-12 ${activeTab === 'mine' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
+          <span aria-hidden="true" className="text-xl leading-none">⛏️</span><span className="text-[10px] font-bold leading-tight text-center break-words max-w-full mt-1">{apText("Mine")}</span>
         </button>
-        <button onClick={() => setActiveTab('tasks')} className={`flex flex-col items-center justify-center gap-1 flex-1 h-12 ${activeTab === 'tasks' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
-          <span className="text-xl leading-none">📋</span><span className="text-[10px] font-bold leading-none mt-1">Earn</span>
+        <button data-apxn-tab="tasks" aria-current={activeTab === 'tasks' ? 'page' : undefined} onClick={() => setActiveTab('tasks')} className={`flex flex-col items-center justify-center gap-1 min-w-0 flex-1 min-h-12 ${activeTab === 'tasks' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
+          <span aria-hidden="true" className="text-xl leading-none">📋</span><span className="text-[10px] font-bold leading-tight text-center break-words max-w-full mt-1">{apText("Earn")}</span>
         </button>
-        <button onClick={() => setActiveTab('friends')} className={`flex flex-col items-center justify-center gap-1 flex-1 h-12 ${activeTab === 'friends' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
-          <span className="text-xl leading-none">👥</span><span className="text-[10px] font-bold leading-none mt-1">Friends</span>
+        <button data-apxn-tab="friends" aria-current={activeTab === 'friends' ? 'page' : undefined} onClick={() => setActiveTab('friends')} className={`flex flex-col items-center justify-center gap-1 min-w-0 flex-1 min-h-12 ${activeTab === 'friends' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
+          <span aria-hidden="true" className="text-xl leading-none">👥</span><span className="text-[10px] font-bold leading-tight text-center break-words max-w-full mt-1">{apText("Friends")}</span>
         </button>
-        <button onClick={() => setActiveTab('boosts')} className={`flex flex-col items-center justify-center gap-1 flex-1 h-12 ${activeTab === 'boosts' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
-          <span className="text-xl leading-none">🚀</span><span className="text-[10px] font-bold leading-none mt-1">Boosts</span>
+        <button data-apxn-tab="boosts" aria-current={activeTab === 'boosts' ? 'page' : undefined} onClick={() => setActiveTab('boosts')} className={`flex flex-col items-center justify-center gap-1 min-w-0 flex-1 min-h-12 ${activeTab === 'boosts' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
+          <span aria-hidden="true" className="text-xl leading-none">🚀</span><span className="text-[10px] font-bold leading-tight text-center break-words max-w-full mt-1">{apText("Boosts")}</span>
         </button>
-        <button onClick={() => setActiveTab('discover')} className={`flex flex-col items-center justify-center gap-1 flex-1 h-12 ${activeTab === 'discover' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
-          <span className="text-xl leading-none">🌍</span><span className="text-[10px] font-bold leading-none mt-1">Discover</span>
+        <button data-apxn-tab="discover" aria-current={activeTab === 'discover' ? 'page' : undefined} onClick={() => setActiveTab('discover')} className={`flex flex-col items-center justify-center gap-1 min-w-0 flex-1 min-h-12 ${activeTab === 'discover' ? 'text-yellow-400 scale-110 transition-transform' : 'text-gray-500 hover:text-gray-300'}`}>
+          <span aria-hidden="true" className="text-xl leading-none">🌍</span><span className="text-[10px] font-bold leading-tight text-center break-words max-w-full mt-1">{apText("Discover")}</span>
         </button>
       </div>
     </main>

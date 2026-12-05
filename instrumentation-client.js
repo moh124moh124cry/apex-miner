@@ -11,8 +11,7 @@ if (typeof window !== 'undefined' && !window.__apxnBadgeSpeedDisplayFix) {
   let updateQueued = false;
 
   function getSpeedElement() {
-    const label = Array.from(document.querySelectorAll('span'))
-      .find((el) => el.textContent?.trim() === 'TOTAL MINING SPEED');
+    const label = document.querySelector('[data-apxn-mining-speed]');
     const row = label?.parentElement?.parentElement;
     if (!row) return null;
     return Array.from(row.querySelectorAll('span')).find(

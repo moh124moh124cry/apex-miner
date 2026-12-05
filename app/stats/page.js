@@ -1,8 +1,11 @@
 "use client";
+import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
+
 
 import { useState, useEffect } from 'react';
 
 export default function Stats() {
+  useAPXNLanguage();
   const [stats, setStats] = useState([]);
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -190,29 +193,19 @@ export default function Stats() {
   return (
     <main className="min-h-screen bg-slate-950 text-white p-6 font-sans pb-20">
       <div className="max-w-md mx-auto mt-8">
-        <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 mb-2 text-center uppercase tracking-widest">
-          Global Miners
-        </h1>
+        <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500 mb-2 text-center uppercase tracking-widest">{apText("Global Miners")}</h1>
 
-        <p className="text-gray-400 text-center text-sm mb-6 bg-slate-900 py-2 rounded-xl border border-slate-800">
-          Total Registered Accounts:{' '}
+        <p className="text-gray-400 text-center text-sm mb-6 bg-slate-900 py-2 rounded-xl border border-slate-800">{apText("Total Registered Accounts:")}{' '}
           <strong className="text-white text-lg">{totalUsers}</strong>
         </p>
 
         <section className="mb-8 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
           <div className="mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-400 mb-1">
-              User Lookup
-            </p>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-400 mb-1">{apText("User Lookup")}</p>
 
-            <h2 className="text-xl font-black">
-              Find a Telegram User
-            </h2>
+            <h2 className="text-xl font-black">{apText("Find a Telegram User")}</h2>
 
-            <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-              Search by Telegram username to view the APXN database row
-              and current ranking.
-            </p>
+            <p className="text-xs text-gray-500 mt-1 leading-relaxed">{apText("Search by Telegram username to view the APXN database row and current ranking.")}</p>
           </div>
 
           <form
@@ -231,7 +224,7 @@ export default function Stats() {
                   setUsername(event.target.value);
                   setSearchError('');
                 }}
-                placeholder="telegram_username"
+                placeholder={apText("telegram_username")}
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck="false"
@@ -244,13 +237,13 @@ export default function Stats() {
               disabled={searching}
               className="shrink-0 px-4 py-3 rounded-xl bg-gradient-to-b from-yellow-300 to-orange-500 text-slate-950 font-black text-sm border border-yellow-300 shadow-[0_4px_0_#92400e] disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {searching ? 'Searching...' : 'Search'}
+              {searching ? apText('Searching...') : apText('Search')}
             </button>
           </form>
 
           {searchError ? (
             <div className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-              {searchError}
+              {apText(searchError)}
             </div>
           ) : null}
 
@@ -258,9 +251,7 @@ export default function Stats() {
             <div className="mt-5 rounded-2xl border border-yellow-500/30 bg-slate-950/70 p-4">
               <div className="flex items-start justify-between gap-3 mb-5">
                 <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-widest text-gray-500 font-black mb-1">
-                    Telegram User
-                  </div>
+                  <div className="text-[10px] uppercase tracking-widest text-gray-500 font-black mb-1">{apText("Telegram User")}</div>
 
                   <div className="text-xl font-black text-yellow-300 truncate">
                     @{userResult.username}
@@ -268,9 +259,7 @@ export default function Stats() {
                 </div>
 
                 <div className="shrink-0 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-center">
-                  <div className="text-[9px] text-gray-500 uppercase tracking-widest font-black">
-                    Global Rank
-                  </div>
+                  <div className="text-[9px] text-gray-500 uppercase tracking-widest font-black">{apText("Global Rank")}</div>
 
                   <div className="text-xl font-black text-yellow-400">
                     #{userResult?.ranking?.globalRank ?? '—'}
@@ -280,20 +269,16 @@ export default function Stats() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Supabase Location
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Supabase Location")}</div>
 
                   <div className="text-sm font-black break-all">
-                    {userResult?.database?.schema || 'public'}.
-                    {userResult?.database?.table || 'users'}
+                    {userResult?.database?.schema || apText('public')}.
+                    {userResult?.database?.table || apText('users')}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Row Number
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Row Number")}</div>
 
                   <div className="text-lg font-black">
                     #{userResult?.database?.rowNumber ?? '—'}
@@ -301,9 +286,7 @@ export default function Stats() {
                 </div>
 
                 <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Supabase Page
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Supabase Page")}</div>
 
                   <div className="text-lg font-black text-violet-300">
                     #{getSupabasePageInfo(
@@ -313,9 +296,7 @@ export default function Stats() {
                 </div>
 
                 <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Position on Page
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Position on Page")}</div>
 
                   <div className="text-lg font-black text-fuchsia-300">
                     #{getSupabasePageInfo(
@@ -335,9 +316,7 @@ export default function Stats() {
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Country
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Country")}</div>
 
                   <div className="flex items-center gap-2">
                     {getFlagIcon(userResult.country)}
@@ -351,45 +330,34 @@ export default function Stats() {
 
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Global Position
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Global Position")}</div>
 
                   <div className="text-sm font-black text-emerald-300">
-                    #{userResult?.ranking?.globalRank ?? '—'} of{' '}
+                    #{userResult?.ranking?.globalRank ?? '—'}{" " + apText("of")}{' '}
                     {formatNumber(userResult?.ranking?.totalUsers)}
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3">
-                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">
-                    Country Position
-                  </div>
+                  <div className="text-[9px] uppercase tracking-widest text-gray-600 font-black mb-1">{apText("Country Position")}</div>
 
                   <div className="text-sm font-black text-sky-300">
                     {userResult?.ranking?.countryRank
-                      ? `#${userResult.ranking.countryRank} of ${formatNumber(
+                      ? apFormat("#{v0} of {v1}",[userResult.ranking.countryRank, formatNumber(
                           userResult?.ranking?.countryUsers
-                        )}`
+                        )],"#{v0} of {v1}")
                       : '—'}
                   </div>
                 </div>
               </div>
 
-              <p className="text-[10px] text-gray-600 mt-4 leading-relaxed">
-                Row Number uses registration order (created_at ascending).
-                Supabase Page and Position on Page are calculated using
-                100 rows per page. Ranking uses the current APXN Points
-                balance.
-              </p>
+              <p className="text-[10px] text-gray-600 mt-4 leading-relaxed">{apText("Row Number uses registration order (created_at ascending). Supabase Page and Position on Page are calculated using 100 rows per page. Ranking uses the current APXN Points balance.")}</p>
 
               <button
                 type="button"
                 onClick={clearSearch}
                 className="mt-4 w-full py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-gray-300 font-black text-xs"
-              >
-                Clear Search
-              </button>
+              >{apText("Clear Search")}</button>
             </div>
           ) : null}
         </section>
@@ -401,9 +369,7 @@ export default function Stats() {
         ) : (
           <div className="flex flex-col gap-4">
             {stats.length === 0 ? (
-              <p className="text-center text-gray-500 mt-10">
-                Waiting for active miners to log in...
-              </p>
+              <p className="text-center text-gray-500 mt-10">{apText("Waiting for active miners to log in...")}</p>
             ) : (
               stats.map((item, index) => (
                 <div
@@ -426,9 +392,7 @@ export default function Stats() {
                     <span className="text-yellow-400 font-black text-lg">
                       {item.count}
                     </span>
-                    <span className="text-gray-400 text-[10px] uppercase tracking-wider mt-1">
-                      Miners
-                    </span>
+                    <span className="text-gray-400 text-[10px] uppercase tracking-wider mt-1">{apText("Miners")}</span>
                   </div>
                 </div>
               ))

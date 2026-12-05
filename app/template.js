@@ -1,4 +1,6 @@
 "use client";
+import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
+
 
 /**
  * APEX NETWORK (APXN) — Home-screen shortcut + daily article task.
@@ -32,6 +34,7 @@ const mainButton = {
 };
 
 function OldBrowserShortcutHelp() {
+  useAPXNLanguage();
   return (
     <main style={{
       minHeight: "100dvh", padding: "36px 20px", boxSizing: "border-box",
@@ -40,15 +43,9 @@ function OldBrowserShortcutHelp() {
       flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 20,
     }}>
       <img src={LOGO} width={92} height={92} alt="APXN" style={{ borderRadius: 23 }} />
-      <h1 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>Open APXN in Telegram</h1>
-      <p style={{ maxWidth: 380, lineHeight: 1.6, color: "#dbe5ff" }}>
-        This is an old Chrome shortcut. Remove it from your phone's home screen.
-        To create the correct APXN icon, open the mining Mini App in Telegram
-        and tap the new phone icon beside TOP 20.
-      </p>
-      <a href={TELEGRAM_MINI_APP} style={{ ...mainButton, maxWidth: 350, textDecoration: "none", display: "block" }}>
-        ⛏️ Open APXN Mining in Telegram
-      </a>
+      <h1 style={{ fontSize: 24, fontWeight: 900, margin: 0 }}>{apText("Open APXN in Telegram")}</h1>
+      <p style={{ maxWidth: 380, lineHeight: 1.6, color: "#dbe5ff" }}>{apText("This is an old Chrome shortcut. Remove it from your phone's home screen. To create the correct APXN icon, open the mining Mini App in Telegram and tap the new phone icon beside TOP 20.")}</p>
+      <a href={TELEGRAM_MINI_APP} style={{ ...mainButton, maxWidth: 350, textDecoration: "none", display: "block" }}>{apText("⛏️ Open APXN Mining in Telegram")}</a>
     </main>
   );
 }
@@ -66,6 +63,7 @@ function isOfficialArticleUrl(value) {
 }
 
 function DailyArticleTask() {
+  useAPXNLanguage();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState("");
@@ -226,18 +224,15 @@ function DailyArticleTask() {
     <div data-apxn-article-task="true" className="bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-4 flex items-center justify-between gap-3">
       <div className="min-w-0">
         <h3 className="font-bold text-white text-lg flex items-center gap-2">
-          <span aria-hidden="true" className="text-2xl">📰</span>
-          Visit Today's APXN Article
-        </h3>
-        <p className="text-yellow-400 text-xs">+50 APXN Points</p>
+          <span aria-hidden="true" className="text-2xl">📰</span>{apText("Visit Today's APXN Article")}</h3>
+        <p className="text-yellow-400 text-xs">{apText("+50 APXN Points")}</p>
         {notice && (
           <p role="status" className="text-cyan-200 text-[11px] mt-2 leading-4">
-            {notice}
+            {apText(notice)}
           </p>
         )}
         {balance !== null && (
-          <p className="text-slate-400 text-[10px] mt-1">
-            Saved APXN Points balance: {balance.toLocaleString("en-US", { maximumFractionDigits: 4 })}
+          <p className="text-slate-400 text-[10px] mt-1">{apText("Saved APXN Points balance:") + " "}{balance.toLocaleString("en-US", { maximumFractionDigits: 4 })}
           </p>
         )}
       </div>
@@ -247,7 +242,7 @@ function DailyArticleTask() {
         disabled={inactive}
         className={`${done ? "bg-green-600" : inactive ? "bg-slate-700" : "bg-cyan-600"} px-3 py-2 rounded-xl text-white text-sm font-bold active:scale-95 transition-colors min-w-[90px] shrink-0`}
       >
-        {label}
+        {apText(label)}
       </button>
     </div>
   );
@@ -268,6 +263,7 @@ function APXNBadgeDecemberLoader() {
 }
 
 export default function APXNHomeScreenTemplate({ children }) {
+  useAPXNLanguage();
   const [oldShortcut, setOldShortcut] = useState(false);
   const [ready, setReady] = useState(false);
   const [homeHost, setHomeHost] = useState(null);
@@ -328,14 +324,11 @@ export default function APXNHomeScreenTemplate({ children }) {
           setHomeHost(oldHome);
         }
       } else {
-        const top20 = Array.from(document.querySelectorAll("button")).find(
-          (button) => /TOP\s*20/i.test(button.textContent || "") &&
-            !button.closest("[data-apxn-install-modal]")
-        );
+        const top20 = document.querySelector("[data-apxn-top20]");
         if (top20?.parentElement) {
           const el = document.createElement("span");
           el.id = HOME_HOST_ID;
-          el.style.cssText = "display:inline-flex;align-items:center;flex-shrink:0;margin-left:auto;margin-right:5px";
+          el.style.cssText = "display:inline-flex;align-items:center;flex-shrink:0";
           top20.parentElement.insertBefore(el, top20);
           homeAnchor = el;
           observedHome = el;
@@ -354,10 +347,7 @@ export default function APXNHomeScreenTemplate({ children }) {
           setArticleHost(oldArticle);
         }
       } else {
-        const youtubeHeading = Array.from(document.querySelectorAll("h3")).find(
-          (heading) => /Watch Today's YouTube Video/i.test(heading.textContent || "") &&
-            !heading.closest("[data-apxn-article-task]")
-        );
+        const youtubeHeading = document.querySelector("[data-apxn-youtube-task]");
         const youtubeCard = youtubeHeading?.closest("div.rounded-2xl");
         if (youtubeCard?.parentElement) {
           const el = document.createElement("div");
@@ -439,8 +429,8 @@ export default function APXNHomeScreenTemplate({ children }) {
       {homeHost && createPortal(
         <button
           type="button"
-          aria-label="Add APXN Mini App to phone home screen"
-          title="Add APXN to Home Screen"
+          aria-label={apText("Add APXN Mini App to phone home screen")}
+          title={apText("Add APXN to Home Screen")}
           onClick={() => setModalOpen(true)}
           style={{
             width: 35, height: 38, borderRadius: 10,
@@ -468,7 +458,7 @@ export default function APXNHomeScreenTemplate({ children }) {
           <section
             role="dialog"
             aria-modal="true"
-            aria-label="Add APXN to Home Screen"
+            aria-label={apText("Add APXN to Home Screen")}
             onClick={(event) => event.stopPropagation()}
             style={{
               width: "100%", maxWidth: 390, boxSizing: "border-box", padding: 22,
@@ -479,23 +469,18 @@ export default function APXNHomeScreenTemplate({ children }) {
             }}
           >
             <img src={LOGO} width={76} height={76} alt="APXN" style={{ margin: "0 auto", borderRadius: 18 }} />
-            <strong style={{ fontSize: 21 }}>APXN on Your Home Screen</strong>
-            <p style={{ fontSize: 14, lineHeight: 1.6, margin: 0, color: "#d6dffc" }}>
-              Tap the button below to add a direct APXN Mini App icon to your phone.
-              The icon opens APXN through Telegram, where your existing account and mining work.
-            </p>
+            <strong style={{ fontSize: 21 }}>{apText("APXN on Your Home Screen")}</strong>
+            <p style={{ fontSize: 14, lineHeight: 1.6, margin: 0, color: "#d6dffc" }}>{apText("Tap the button below to add a direct APXN Mini App icon to your phone. The icon opens APXN through Telegram, where your existing account and mining work.")}</p>
             <button type="button" onClick={handleAddToHomeScreen} style={mainButton}>
-              {homeStatus === "added" ? "✓ APXN is already on your phone" : "📲 Add APXN to Home Screen"}
+              {homeStatus === "added" ? apText("✓ APXN is already on your phone") : apText("📲 Add APXN to Home Screen")}
             </button>
             {status && (
               <p role="status" style={{ fontSize: 13, lineHeight: 1.6, color: "#f6e2a6", margin: 0 }}>
-                {status}
+                {apText(status)}
               </p>
             )}
             <button type="button" onClick={() => setModalOpen(false)}
-              style={{ background: "transparent", padding: 10, color: "#d4dfff", border: 0, cursor: "pointer" }}>
-              Close
-            </button>
+              style={{ background: "transparent", padding: 10, color: "#d4dfff", border: 0, cursor: "pointer" }}>{apText("Close")}</button>
           </section>
         </div>, document.body
       )}

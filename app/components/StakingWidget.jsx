@@ -1,4 +1,6 @@
 'use client';
+import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
+
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -105,6 +107,7 @@ export default function StakingWidget({
   isDataLoaded,
   onBalanceUpdate,
 }) {
+  useAPXNLanguage();
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -256,10 +259,10 @@ export default function StakingWidget({
         onClick={openStaking}
         disabled={!isDataLoaded}
         className="absolute right-1 top-1 -translate-y-12 z-20 flex h-16 w-16 flex-col items-center justify-center rounded-full border-2 border-emerald-300/80 bg-gradient-to-br from-emerald-500 via-teal-600 to-violet-700 text-white shadow-[0_0_24px_rgba(16,185,129,0.6)] transition-transform active:scale-95 disabled:opacity-60"
-        aria-label="Open APXN POINTS Staking"
+        aria-label={apText("Open APXN POINTS Staking")}
       >
         <span className="text-xl leading-5">🔒</span>
-        <span className="text-[10px] font-black tracking-tight">Staking</span>
+        <span className="text-[10px] font-black tracking-tight">{apText("Staking")}</span>
       </button>
 
       {open && (
@@ -270,7 +273,7 @@ export default function StakingWidget({
               onClick={closeStaking}
               disabled={busy}
               className="absolute right-4 top-3 text-xl text-slate-400 disabled:opacity-40"
-              aria-label="Close Staking"
+              aria-label={apText("Close Staking")}
             >
               ✕
             </button>
@@ -278,30 +281,28 @@ export default function StakingWidget({
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-300/70 bg-emerald-500/15 p-1">
               <Image
                 src="/logo2.png"
-                alt="APXN POINTS coin logo"
+                alt={apText("APXN POINTS coin logo")}
                 width={56}
                 height={56}
                 className="h-14 w-14 rounded-full object-cover"
               />
             </div>
 
-            <h2 className="text-xl font-black">APXN POINTS STAKING</h2>
+            <h2 className="text-xl font-black">{apText("APXN POINTS STAKING")}</h2>
 
             {!info && (
               <div className="mt-5">
                 <p className="text-sm text-slate-300">
                   {busy
-                    ? 'Checking your staking status...'
-                    : errorMessage || 'Unable to load staking.'}
+                    ? apText('Checking your staking status...')
+                    : errorMessage || apText('Unable to load staking.')}
                 </p>
                 {!busy && (
                   <button
                     type="button"
                     onClick={openStaking}
                     className="mt-4 w-full rounded-xl bg-emerald-600 py-3 font-bold"
-                  >
-                    TRY AGAIN
-                  </button>
+                  >{apText("TRY AGAIN")}</button>
                 )}
               </div>
             )}
@@ -310,17 +311,13 @@ export default function StakingWidget({
               <div className="mt-4 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-emerald-500/30 bg-slate-900 p-3">
-                    <div className="text-[10px] text-slate-400">
-                      STAKING CYCLE
-                    </div>
-                    <div className="mt-1 text-xl font-black">24 HOURS</div>
-                    <div className="text-[10px] text-emerald-300">
-                      OPEN TO EVERYONE
-                    </div>
+                    <div className="text-[10px] text-slate-400">{apText("STAKING CYCLE")}</div>
+                    <div className="mt-1 text-xl font-black">{apText("24 HOURS")}</div>
+                    <div className="text-[10px] text-emerald-300">{apText("OPEN TO EVERYONE")}</div>
                   </div>
 
                   <div className="rounded-xl border border-emerald-500/30 bg-slate-900 p-3">
-                    <div className="text-[10px] text-slate-400">24H REWARD</div>
+                    <div className="text-[10px] text-slate-400">{apText("24H REWARD")}</div>
                     <div className="mt-1 text-xl font-black text-emerald-300">
                       +{DAILY_REWARD.toLocaleString()}
                     </div>
@@ -330,40 +327,33 @@ export default function StakingWidget({
                   </div>
                 </div>
 
-                <p className="text-xs leading-5 text-slate-300">
-                  Staking is available to everyone, regardless of your points
-                  balance. No points are deducted or locked.
-                </p>
+                <p className="text-xs leading-5 text-slate-300">{apText("Staking is available to everyone, regardless of your points balance. No points are deducted or locked.")}</p>
 
                 {hasActiveCycle && (
                   <div className="rounded-xl border border-cyan-400/40 bg-cyan-400/10 px-3 py-4">
                     <p className="text-xs font-black text-cyan-300">
                       {remainingSeconds > 0
-                        ? 'STAKING ACTIVE • TIME REMAINING'
-                        : 'YOUR REWARD IS READY'}
+                        ? apText('STAKING ACTIVE • TIME REMAINING')
+                        : apText('YOUR REWARD IS READY')}
                     </p>
                     <p className="mt-1 text-3xl font-black tabular-nums">
                       {countdown(remainingSeconds)}
                     </p>
-                    <p className="mt-2 text-xs text-slate-300">
-                      Cycle #{info.cycleNumber}
+                    <p className="mt-2 text-xs text-slate-300">{apText("Cycle #")}{info.cycleNumber}
                     </p>
                   </div>
                 )}
 
                 {info.status === 'claimed' && (
-                  <p className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-3 text-sm font-bold text-emerald-300">
-                    Your previous cycle was claimed. You can start a new 24-hour
-                    cycle.
-                  </p>
+                  <p className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-3 text-sm font-bold text-emerald-300">{apText("Your previous cycle was claimed. You can start a new 24-hour cycle.")}</p>
                 )}
 
                 {pendingAction ? (
                   <>
                     <p className="text-xs text-emerald-300">
                       {adOutcome === 'unavailable'
-                        ? 'Ad unavailable after 5 seconds. You can continue.'
-                        : 'Ad completed. Confirm to continue.'}
+                        ? apText('Ad unavailable after 5 seconds. You can continue.')
+                        : apText('Ad completed. Confirm to continue.')}
                     </p>
                     <button
                       type="button"
@@ -371,7 +361,7 @@ export default function StakingWidget({
                       disabled={busy}
                       className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-3 text-lg font-black disabled:opacity-60"
                     >
-                      {busy ? 'PLEASE WAIT...' : 'OK'}
+                      {busy ? apText('PLEASE WAIT...') : apText('OK')}
                     </button>
                   </>
                 ) : action ? (
@@ -381,23 +371,21 @@ export default function StakingWidget({
                     disabled={busy}
                     className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-violet-600 py-3 text-sm font-black disabled:opacity-60"
                   >
-                    {busy ? 'CHECKING / WATCHING AD...' : actionLabel}
+                    {busy ? apText('CHECKING / WATCHING AD...') : apText(actionLabel)}
                   </button>
                 ) : (
-                  <p className="text-sm font-bold text-emerald-300">
-                    Come back when the 24-hour timer ends to claim +1,000 APXN POINTS.
-                  </p>
+                  <p className="text-sm font-bold text-emerald-300">{apText("Come back when the 24-hour timer ends to claim +1,000 APXN POINTS.")}</p>
                 )}
 
                 {successMessage && (
                   <p role="status" className="text-xs font-bold text-emerald-300">
-                    ✅ {successMessage}
+                    ✅ {apText(successMessage)}
                   </p>
                 )}
 
                 {errorMessage && (
                   <p role="alert" className="text-xs font-bold text-red-300">
-                    ⚠️ {errorMessage}
+                    ⚠️ {apText(errorMessage)}
                   </p>
                 )}
               </div>
