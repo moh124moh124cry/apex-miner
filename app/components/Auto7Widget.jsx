@@ -72,7 +72,17 @@ export default function Auto7Widget() {
       data-apxn-kyc-shortcut
       aria-label="KYC — APXN Membership & Loyalty"
       title="KYC — APXN Membership & Loyalty"
-      onClick={() => document.querySelector('button[data-apxn-tab="boosts"]')?.click()}
+      onClick={() => {
+        const boostsTab = document.querySelector('button[data-apxn-tab="boosts"]');
+        if (!boostsTab) return;
+        boostsTab.click();
+        // Reset after React has switched tabs, not while Mine is still visible.
+        window.requestAnimationFrame(() => {
+          if (boostsTab.getAttribute('aria-current') === 'page') {
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }
+        });
+      }}
       style={{top:"calc(50% - 1rem)"}}
       className="absolute -right-1 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-yellow-400 flex flex-col items-center justify-center gap-px text-yellow-300 shadow-[0_0_14px_rgba(250,204,21,0.55)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#172554] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 active:scale-95"
     >
