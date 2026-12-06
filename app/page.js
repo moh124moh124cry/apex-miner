@@ -5581,7 +5581,9 @@ export default function Home() {
               <span className="text-xl">⚠️</span>
               <div>
                 <h3 className="text-red-400 font-bold text-sm tracking-wide uppercase mb-1">{apText("KYC — APXN Membership & Loyalty")}</h3>
-                <p className="text-gray-300 text-[11px] leading-relaxed">{apText("To participate in the APXN Membership & Loyalty program, users must unlock at least") + " "}<strong className="text-white bg-red-500/20 px-1 rounded">{apText("2 stages in EVERY level")}</strong>{apText(". Completing the required stages will unlock your") + " "}<strong className="text-yellow-400">{apText("Verified APXN Points")}</strong>{" " + apText("and allow you to progress toward higher APXN levels.") + " "}<span className="text-red-300 font-bold">{apText("🔒 This feature is currently Coming Soon.")}</span>
+                <p className="mt-2 text-red-300 text-[11px] font-bold leading-relaxed">{apText("Opening January 1, 2027")}</p>
+                <p className="mt-1 text-gray-300 text-[11px] leading-relaxed">
+                  {apText("Unlock at least") + " "}<strong className="text-white bg-red-500/20 px-1 rounded">{apText("2 stages in every level")}</strong>{" " + apText("to unlock your") + " "}<strong className="text-yellow-400">{apText("Verified APXN Points")}</strong>{" " + apText("and access the level system, which determines your eligible share for airdrop withdrawals before listing.")}
                 </p>
               </div>
             </div>
@@ -5593,9 +5595,9 @@ export default function Home() {
     <div>
       <h3 className="text-yellow-300 font-bold text-sm tracking-wide uppercase">{apText("Completion Bonus")}</h3>
 
-      <p className="text-white font-bold text-lg mt-1">{apText("+20,000 APXN Points")}</p>
+      <p className="text-white font-bold text-lg mt-1">{apText("+20,000 Verified APXN Points")}</p>
 
-      <p className="text-gray-300 text-[11px] mt-1 leading-relaxed">{apText("Complete all levels to receive this bonus.")}</p>
+      <p className="text-gray-300 text-[11px] mt-1 leading-relaxed">{apText("Added directly to your verified balance when you successfully complete KYC.")}</p>
     </div>
   </div>
 </div>
