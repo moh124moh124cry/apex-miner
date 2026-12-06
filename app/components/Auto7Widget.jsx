@@ -76,15 +76,17 @@ export default function Auto7Widget() {
       style={{top:"calc(50% - 1rem)"}}
       className="absolute -right-1 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-yellow-400 flex flex-col items-center justify-center gap-px text-yellow-300 shadow-[0_0_14px_rgba(250,204,21,0.55)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#172554] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 active:scale-95"
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 2 21 6v5c0 5.4-3.4 8.7-9 11-5.6-2.3-9-5.6-9-11V6l9-4Z"/>
-        <path d="m8 12 3 3 5-6"/>
+      <svg viewBox="0 0 44 44" className="block h-full w-full shrink-0" aria-hidden="true" style={{overflow:'hidden', WebkitTextSizeAdjust:'none', textSizeAdjust:'none'}}>
+        <g transform="translate(14 2) scale(0.6667)" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 2 21 6v5c0 5.4-3.4 8.7-9 11-5.6-2.3-9-5.6-9-11V6l9-4Z"/>
+          <path d="m8 12 3 3 5-6"/>
+        </g>
+        <g fill="white" fontFamily="Arial, sans-serif" fontWeight="700" fontSize="6" textAnchor="middle">
+          <text x="22" y="23" textLength="33" lengthAdjust="spacingAndGlyphs">KYC — APXN</text>
+          <text x="22" y="29.5" textLength="34" lengthAdjust="spacingAndGlyphs">Membership &amp;</text>
+          <text x="22" y="36" textLength="20" lengthAdjust="spacingAndGlyphs">Loyalty</text>
+        </g>
       </svg>
-      <span className="text-white text-center font-bold whitespace-nowrap leading-[1.1]" style={{fontSize:'5.5px'}}>
-        <span className="block">KYC — APXN</span>
-        <span className="block">Membership &amp;</span>
-        <span className="block">Loyalty</span>
-      </span>
     </button>
     {open && createPortal(<div className="fixed inset-0 z-[2147483600] flex items-center justify-center bg-slate-950/85 p-4"
        onClick={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
