@@ -66,6 +66,26 @@ export default function Auto7Widget() {
       className="absolute -left-1 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-cyan-400 flex flex-col items-center justify-center text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.26)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#292075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
       <Robot className="h-6 w-6"/><span className="text-white whitespace-nowrap text-[8px] font-black leading-none pb-0.5">Auto 7D</span>
     </button>
+    {/* Home KYC shortcut: mirror Auto 7D and reuse the existing Boosts navigation. */}
+    <button
+      type="button"
+      data-apxn-kyc-shortcut
+      aria-label="KYC — APXN Membership & Loyalty"
+      title="KYC — APXN Membership & Loyalty"
+      onClick={() => document.querySelector('button[data-apxn-tab="boosts"]')?.click()}
+      style={{top:"calc(50% - 1rem)"}}
+      className="absolute -right-1 -translate-y-1/2 z-20 box-border h-12 w-12 rounded-full border-2 border-yellow-400 flex flex-col items-center justify-center gap-px text-yellow-300 shadow-[0_0_14px_rgba(250,204,21,0.55)] bg-gradient-to-br from-[#164377] via-[#14316a] to-[#172554] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300 active:scale-95"
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 2 21 6v5c0 5.4-3.4 8.7-9 11-5.6-2.3-9-5.6-9-11V6l9-4Z"/>
+        <path d="m8 12 3 3 5-6"/>
+      </svg>
+      <span className="text-white text-center font-bold whitespace-nowrap leading-[1.1]" style={{fontSize:'5.5px'}}>
+        <span className="block">KYC — APXN</span>
+        <span className="block">Membership &amp;</span>
+        <span className="block">Loyalty</span>
+      </span>
+    </button>
     {open && createPortal(<div className="fixed inset-0 z-[2147483600] flex items-center justify-center bg-slate-950/85 p-4"
        onClick={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
       <section role="dialog" aria-modal="true" aria-labelledby="auto7-title" className="w-full max-w-sm overflow-y-auto rounded-3xl border border-cyan-500/30 bg-slate-900 p-5 text-white shadow-2xl" style={{maxHeight:'min(86vh,48rem)'}}>
