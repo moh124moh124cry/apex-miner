@@ -278,6 +278,69 @@ export default function APXNHomeScreenTemplate({ children }) {
     setReady(true);
   }, []);
 
+  // The main mining coin is also a shortcut to the official APXN website.
+  useEffect(() => {
+    if (!ready || oldShortcut) return;
+    const website = "https://apxn.network";
+    let ring = null;
+    let restore = null;
+
+    function openWebsite(event) {
+      if (event.type === "keydown") {
+        if (event.target !== ring || !["Enter", " "].includes(event.key)) return;
+        event.preventDefault();
+        if (event.repeat) return;
+      } else if (event.target instanceof Element &&
+                 event.target.closest("button,a,input,select,textarea,[role='button']")) {
+        return;
+      }
+      try {
+        const tg = window.Telegram?.WebApp;
+        if (typeof tg?.openLink === "function") {
+          tg.openLink(website, { try_instant_view: false });
+          return;
+        }
+      } catch (_) {}
+      window.open(website, "_blank", "noopener,noreferrer");
+    }
+
+    function bindCoin() {
+      const coin = document.querySelector("[data-apxn-coin]");
+      const next = coin?.closest("div.w-56") || coin || null;
+      if (next === ring) return;
+      restore?.();
+      ring = next;
+      restore = null;
+      if (!ring) return;
+      const element = ring;
+      const attributes = ["role", "tabindex", "aria-label", "title"];
+      const before = attributes.map(name => [name, element.getAttribute(name)]);
+      const cursor = element.style.cursor;
+      element.setAttribute("role", "link");
+      element.setAttribute("tabindex", "0");
+      element.setAttribute("aria-label", apText("Open APXN official website"));
+      element.setAttribute("title", "apxn.network");
+      element.style.cursor = "pointer";
+      element.addEventListener("click", openWebsite);
+      element.addEventListener("keydown", openWebsite);
+      restore = () => {
+        element.removeEventListener("click", openWebsite);
+        element.removeEventListener("keydown", openWebsite);
+        before.forEach(([name, value]) => value === null
+          ? element.removeAttribute(name) : element.setAttribute(name, value));
+        element.style.cursor = cursor;
+      };
+    }
+
+    bindCoin();
+    const observer = new MutationObserver(bindCoin);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      restore?.();
+    };
+  }, [ready, oldShortcut]);
+
   useEffect(() => {
     if (!ready || oldShortcut) return;
     const tg = window.Telegram?.WebApp;
