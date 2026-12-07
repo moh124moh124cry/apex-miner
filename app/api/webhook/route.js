@@ -1,3 +1,4 @@
+import { handleBadgePayment } from '../../../lib/badge-stars';
 import { handleAuto7Payment } from '../../../lib/auto7';
 import { Telegraf } from 'telegraf';
 import { NextResponse } from 'next/server';
@@ -1638,7 +1639,7 @@ export async function POST(req) {
     const body = await req.json();
 
     stage = 'telegraf_handle_update';
-    if (!(await handleAuto7Payment(body, bot.telegram))) await bot.handleUpdate(body);
+    if (!(await handleBadgePayment(body, bot.telegram)) && !(await handleAuto7Payment(body, bot.telegram))) await bot.handleUpdate(body);
 
     return NextResponse.json(
       { message: 'Success' },
