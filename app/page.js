@@ -5691,12 +5691,12 @@ export default function Home() {
                 {level.items.map((item, idx) => {
                   const stageId=index*4+idx+1;
                   const done=kycStages.includes(stageId);
-                  const enabled=kycActive && kycCurrent===index && !done && !kycBusy;
+                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)));
                   return <div
                     key={idx}
                     className={`relative bg-slate-900 border rounded-xl p-3 overflow-hidden transition-all shadow-md ${done ? "border-green-500" : enabled ? "border-blue-500" : "border-slate-800 grayscale opacity-75"}`}
                   >
-                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{done ? "✓ Done" : enabled ? "Open" : kycEligible ? "🔒 Locked" : apText("🔒 Soon")}</div>
+                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{enabled ? (done ? "✓ Done · Open" : "Open") : done ? "✓ Done" : kycEligible ? "🔒 Locked" : apText("🔒 Soon")}</div>
                     <div className="text-center mt-4">
                       <h3 className="font-bold text-sm text-gray-200">{apText(item.name)}</h3>
                       <div className="text-green-400 text-[11px] font-bold mt-1">{item.boost}</div>
@@ -5706,7 +5706,7 @@ export default function Home() {
                         onClick={() => kycAction("stage", stageId)}
                         className={`mt-3 w-full py-2 rounded-lg text-xs font-bold border ${done ? "bg-green-900 text-green-200 border-green-600" : enabled ? "bg-blue-600 text-white border-blue-400" : "bg-slate-800 text-gray-400 border-slate-700 cursor-not-allowed"}`}
                       >
-                        {done ? "✓ Done" : <>{item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
+                        {done && index===0 ? "✓ Done" : <>{item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
                       </button>
                     </div>
                   </div>
