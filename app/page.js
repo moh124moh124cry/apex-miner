@@ -5206,6 +5206,9 @@ export default function Home() {
               <div className="w-full h-full rounded-full border-[6px] border-slate-950 overflow-hidden shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] relative">
                  <Image src="/logo2.png" data-apxn-coin alt={apText("Apex Coin")} width={200} height={200} className="w-full h-full object-cover rounded-full drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent rounded-full pointer-events-none"></div>
+                 <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[8%] text-center text-[clamp(10px,3vw,13px)] font-semibold leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                   Tap Website
+                 </span>
               </div>
             </div>
 
