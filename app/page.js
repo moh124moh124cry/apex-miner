@@ -1,4 +1,6 @@
 "use client";
+
+import KycPreview from './KycPreview';
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -5578,6 +5580,7 @@ export default function Home() {
       {activeTab === 'boosts' && (
         <div className="flex-1 w-full flex flex-col px-4 pt-4 overflow-y-auto">
           <h2 className="text-2xl font-bold text-white mb-2 text-center">{apText("Upgrade Store 🛒")}</h2>
+<KycPreview />
 
           <div className="mt-2 mb-6 bg-red-900/40 border border-red-500/50 rounded-lg p-4 shadow-lg shadow-red-900/20">
             <div className="flex items-start gap-3">
