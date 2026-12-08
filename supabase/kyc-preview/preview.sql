@@ -27,7 +27,10 @@ begin
    update public.apxn_kyc_preview set accepted_at=now(),expires_at=now()+interval '7 days',initial_balance=v_balance,test_balance=v_balance,premium=v_premium where telegram_id=p_id returning * into r;
  elsif p_action='stage' then
    if p_stage is null or p_stage<1 or p_stage>12 then raise exception 'Invalid stage'; end if;
-   if p_stage=any(r.stages) then null;
+   if p_stage>=5 and r.accepted_at is not null and (r.completed_at is not null or r.expires_at>now()) and (1+(p_stage-1)/4)<=1+cardinality(r.stages)/2 and (p_stage=any(r.stages) or (1+(p_stage-1)/4)<1+cardinality(r.stages)/2 or r.completed_at is not null) then
+     v_cost=(array[5000,10000,15000,20000,10,20,30,40,50,60,70,80])[p_stage];
+     update public.apxn_kyc_preview set simulated_stars=simulated_stars+v_cost where telegram_id=p_id returning * into r;
+   elsif p_stage=any(r.stages) then null;
    elsif r.accepted_at is null or r.expires_at<=now() or r.completed_at is not null then raise exception 'Invitation is not active';
    else
      v_level=1+cardinality(r.stages)/2;
