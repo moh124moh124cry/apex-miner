@@ -880,6 +880,7 @@ export default function Home() {
   const [kycClockOffset, setKycClockOffset] = useState(0);
   const kycRealSpeedRef = useRef(null);
   const [kycDisplayedRealRate,setKycDisplayedRealRate] = useState(null);
+  const kycRequestSeq = useRef(0);
   const kycEligible = !!kycPreview?.eligible;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
   const kycStages = kycPreview?.stages || [];
@@ -887,6 +888,7 @@ export default function Home() {
   const kycActive = kycEligible && !!kycPreview?.acceptedAt && !kycCompleted && kycSeconds > 0;
   const kycCurrent = Math.floor(kycStages.length / 2);
   const kycVP = Number(kycPreview?.verifiedPoints || 0);
+  const kycMiningBalance = Number(kycPreview?.testBalance || 0);
   const kycSpeedSeconds = Math.max(0, Math.ceil((Date.parse(kycPreview?.speedUntil || '') - kycClock - kycClockOffset)/1000)||0);
   const kycFirstTerm = kycCompleted && Date.parse(kycPreview?.firstSpeedEndsAt || '') > kycClock+kycClockOffset;
   const kycSpeedStage = Number(kycPreview?.speedStage || 0);
@@ -899,18 +901,19 @@ export default function Home() {
   const kycAction = async (action = 'status', stage = null) => {
     const initData = window.Telegram?.WebApp?.initData;
     if (!initData) return;
+    const seq=++kycRequestSeq.current;
     setKycBusy(true); setKycError('');
     try {
       const response = await fetch('/api/kyc-preview', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({initData, action, stage}), cache:'no-store' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Preview unavailable');
+      if(seq!==kycRequestSeq.current) return;
       const t = Date.now();
       setKycPreview(data); setKycClock(t);
       if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
-    } catch(e) { setKycError(e.message); }
-    finally { setKycBusy(false); }
+    } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
+    finally { if(seq===kycRequestSeq.current) setKycBusy(false); }
   };
-  useEffect(() => { if (activeTab === 'boosts' || showProfile) void kycAction(); }, [activeTab, showProfile]);
   // Preview only: use the rendered live rate including any existing badge UI augmentation.
   // Do not feed this into the balance, mining engine, or API.
   useEffect(() => {
@@ -1019,8 +1022,8 @@ export default function Home() {
 
   const [userId, setUserId] = useState(null);
   useEffect(() => {
-    if (isDataLoaded && userId && userId !== 'test_user' && activeTab === 'mine') void kycAction();
-  },[isDataLoaded,userId,activeTab]);
+    if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || showProfile)) void kycAction();
+  },[isDataLoaded,userId,activeTab,showProfile]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
   const [ambassadorCopied, setAmbassadorCopied] = useState(false);
@@ -4878,7 +4881,7 @@ export default function Home() {
                     <div className="relative z-10 mt-2 min-w-0">
                       <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{kycCompleted ? "TEST MINING BALANCE" : apText("MINING BALANCE")}</p>
                       <p className="mt-1 break-all text-[clamp(1.25rem,5.5vw,1.9rem)] font-black leading-tight tracking-tight text-white [font-variant-numeric:tabular-nums]">
-                        {Number(kycCompleted ? kycPreview.testBalance : balance || 0).toLocaleString('en-US', {
+                        {Number(kycCompleted ? kycMiningBalance : balance || 0).toLocaleString('en-US', {
                           minimumFractionDigits: 4,
                           maximumFractionDigits: 4,
                         })}
@@ -5121,9 +5124,9 @@ export default function Home() {
       {activeTab === 'mine' && (
         <div className="flex-1 w-full flex flex-col items-center px-6">
           <div className="w-full text-center mt-2">
-            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{apText("Total Points")}</h1>
+            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{kycCompleted ? "TEST MINING BALANCE" : apText("Total Points")}</h1>
             <h2 className="text-4xl font-bold text-white">
-              {balance.toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
+              {(kycCompleted ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
             </h2>
           </div>
 
@@ -5142,6 +5145,7 @@ export default function Home() {
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex justify-between items-center">
                <div className="flex flex-col">
                  <span className="text-gray-400 text-sm font-medium" data-apxn-mining-speed>{apText("TOTAL MINING SPEED")}</span>
+                 {kycCompleted && <span className="text-[10px] text-emerald-300 font-bold">KYC +{(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0).toFixed(5)} APXN/sec · TEST</span>}
                  {activeFriendsCount > 0 && <span className="text-[9px] text-green-400">{apText("Includes +5% per active friend")}</span>}
                  {isMiningBoostActive && (
                    <span className="text-[9px] text-fuchsia-400 font-bold">{apText("⚡ x3 base speed active")}</span>
@@ -5157,7 +5161,7 @@ export default function Home() {
                    </span>
                  )}
                </div>
-               <span ref={kycRealSpeedRef} className="font-semibold text-yellow-400 text-xs">
+               <span ref={kycRealSpeedRef} className={kycCompleted ? "sr-only" : "font-semibold text-yellow-400 text-xs"}>
                  +{(
                    totalMiningRate +
                     ambassador.totalRate +
@@ -5165,17 +5169,10 @@ export default function Home() {
                      ? activeStarsBoostRate
                      : 0)
                  ).toFixed(5)} APXN/sec</span>
+               {kycCompleted && <div className="text-right shrink-0"><p className="font-semibold text-yellow-400 text-xs">{kycDisplayedRealRate===null ? "Checking…" : "+"+(kycDisplayedRealRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)+" APXN/sec"}</p><p className="text-[9px] text-emerald-300">TEST TOTAL</p></div>}
             </div>
-            {kycCompleted && (
-              <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/20 p-4" aria-label="KYC test mining speed">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-emerald-300">KYC SPEED · TEST MODE</span>
-                  <span className="text-sm font-bold text-emerald-300">+{(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0).toFixed(5)} APXN/sec</span>
-                </div>
-                {kycDisplayedRealRate !== null && <div className="mt-2 flex items-center justify-between gap-2"><span className="text-xs font-bold text-gray-300">TOTAL SPEED WITH KYC (TEST)</span><span className="text-sm font-bold text-yellow-400">+{(kycDisplayedRealRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)} APXN/sec</span></div>}
-                <p className="mt-2 text-[10px] text-gray-400">{kycSpeedActive ? Math.floor(kycSpeedSeconds/86400)+"d "+Math.floor(kycSpeedSeconds%86400/3600)+"h "+Math.floor(kycSpeedSeconds%3600/60)+"m left" : "KYC speed expired"} · Real mining unchanged.</p>
-              </div>
-            )}
+            {kycCompleted && <p className="text-[10px] text-center text-gray-400">TEST MODE · Real mining and points remain unchanged.</p>}
+
 
             <div className={`rounded-2xl p-4 flex items-center justify-between border ${
               isMiningEventActive
