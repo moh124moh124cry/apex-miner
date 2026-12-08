@@ -878,8 +878,6 @@ export default function Home() {
   const [kycError, setKycError] = useState('');
   const [kycClock, setKycClock] = useState(Date.now());
   const [kycClockOffset, setKycClockOffset] = useState(0);
-  const kycRealSpeedRef = useRef(null);
-  const [kycDisplayedRealRate,setKycDisplayedRealRate] = useState(null);
   const kycRequestSeq = useRef(0);
   const kycEligible = !!kycPreview?.eligible;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
@@ -914,18 +912,6 @@ export default function Home() {
     } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
     finally { if(seq===kycRequestSeq.current) setKycBusy(false); }
   };
-  // Preview only: use the rendered live rate including any existing badge UI augmentation.
-  // Do not feed this into the balance, mining engine, or API.
-  useEffect(() => {
-    if (activeTab !== 'mine' || !kycCompleted) return;
-    const node=kycRealSpeedRef.current;
-    if (!node) return;
-    const read=()=>{const match=node.textContent?.match(/\+?([0-9]+(?:\.[0-9]+)?)\s*APXN\/sec/);setKycDisplayedRealRate(match ? Number(match[1]) : null);};
-    read();
-    const observer=new MutationObserver(read);
-    observer.observe(node,{childList:true,subtree:true,characterData:true});
-    return ()=>observer.disconnect();
-  },[activeTab,kycCompleted]);
   useEffect(() => {
     if ((activeTab !== 'boosts' && activeTab !== 'mine' && !showProfile) || !kycPreview?.acceptedAt) return;
     const timer = setInterval(() => setKycClock(Date.now()), 1000);
@@ -5161,7 +5147,7 @@ export default function Home() {
                    </span>
                  )}
                </div>
-               <span ref={kycRealSpeedRef} className={kycCompleted ? "sr-only" : "font-semibold text-yellow-400 text-xs"}>
+               <span className={kycCompleted ? "sr-only" : "font-semibold text-yellow-400 text-xs"}>
                  +{(
                    totalMiningRate +
                     ambassador.totalRate +
@@ -5169,7 +5155,7 @@ export default function Home() {
                      ? activeStarsBoostRate
                      : 0)
                  ).toFixed(5)} APXN/sec</span>
-               {kycCompleted && <div className="text-right shrink-0"><p className="font-semibold text-yellow-400 text-xs">{kycDisplayedRealRate===null ? "Checking…" : "+"+(kycDisplayedRealRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)+" APXN/sec"}</p><p className="text-[9px] text-emerald-300">TEST TOTAL</p></div>}
+               {kycCompleted && <div className="text-right shrink-0"><p className="font-semibold text-yellow-400 text-xs">{typeof kycPreview.previewBadgeRate !== "number" ? "Checking…" : "+"+(Number(totalMiningRate || 0)+Number(ambassador.totalRate || 0)+(isStarsBoostActive ? Number(activeStarsBoostRate || 0) : 0)+kycPreview.previewBadgeRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)+" APXN/sec"}</p><p className="text-[9px] text-emerald-300">TEST TOTAL</p></div>}
             </div>
             {kycCompleted && <p className="text-[10px] text-center text-gray-400">TEST MODE · Real mining and points remain unchanged.</p>}
 
