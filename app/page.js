@@ -878,6 +878,8 @@ export default function Home() {
   const [kycError, setKycError] = useState('');
   const [kycClock, setKycClock] = useState(Date.now());
   const [kycClockOffset, setKycClockOffset] = useState(0);
+  const kycRealSpeedRef = useRef(null);
+  const [kycDisplayedRealRate,setKycDisplayedRealRate] = useState(null);
   const kycEligible = !!kycPreview?.eligible;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
   const kycStages = kycPreview?.stages || [];
@@ -909,8 +911,20 @@ export default function Home() {
     finally { setKycBusy(false); }
   };
   useEffect(() => { if (activeTab === 'boosts' || showProfile) void kycAction(); }, [activeTab, showProfile]);
+  // Preview only: use the rendered live rate including any existing badge UI augmentation.
+  // Do not feed this into the balance, mining engine, or API.
   useEffect(() => {
-    if ((activeTab !== 'boosts' && !showProfile) || !kycPreview?.acceptedAt) return;
+    if (activeTab !== 'mine' || !kycCompleted) return;
+    const node=kycRealSpeedRef.current;
+    if (!node) return;
+    const read=()=>{const match=node.textContent?.match(/\+?([0-9]+(?:\.[0-9]+)?)\s*APXN\/sec/);setKycDisplayedRealRate(match ? Number(match[1]) : null);};
+    read();
+    const observer=new MutationObserver(read);
+    observer.observe(node,{childList:true,subtree:true,characterData:true});
+    return ()=>observer.disconnect();
+  },[activeTab,kycCompleted]);
+  useEffect(() => {
+    if ((activeTab !== 'boosts' && activeTab !== 'mine' && !showProfile) || !kycPreview?.acceptedAt) return;
     const timer = setInterval(() => setKycClock(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [activeTab, showProfile, kycPreview?.acceptedAt]);
@@ -1004,6 +1018,9 @@ export default function Home() {
   const [totalMiningRate, setTotalMiningRate] = useState(0.00025);
 
   const [userId, setUserId] = useState(null);
+  useEffect(() => {
+    if (isDataLoaded && userId && userId !== 'test_user' && activeTab === 'mine') void kycAction();
+  },[isDataLoaded,userId,activeTab]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
   const [ambassadorCopied, setAmbassadorCopied] = useState(false);
@@ -5140,7 +5157,7 @@ export default function Home() {
                    </span>
                  )}
                </div>
-               <span className="font-semibold text-yellow-400 text-xs">
+               <span ref={kycRealSpeedRef} className="font-semibold text-yellow-400 text-xs">
                  +{(
                    totalMiningRate +
                     ambassador.totalRate +
@@ -5149,6 +5166,16 @@ export default function Home() {
                      : 0)
                  ).toFixed(5)} APXN/sec</span>
             </div>
+            {kycCompleted && (
+              <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/20 p-4" aria-label="KYC test mining speed">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-emerald-300">KYC SPEED · TEST MODE</span>
+                  <span className="text-sm font-bold text-emerald-300">+{(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0).toFixed(5)} APXN/sec</span>
+                </div>
+                {kycDisplayedRealRate !== null && <div className="mt-2 flex items-center justify-between gap-2"><span className="text-xs font-bold text-gray-300">TOTAL SPEED WITH KYC (TEST)</span><span className="text-sm font-bold text-yellow-400">+{(kycDisplayedRealRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)} APXN/sec</span></div>}
+                <p className="mt-2 text-[10px] text-gray-400">{kycSpeedActive ? Math.floor(kycSpeedSeconds/86400)+"d "+Math.floor(kycSpeedSeconds%86400/3600)+"h "+Math.floor(kycSpeedSeconds%3600/60)+"m left" : "KYC speed expired"} · Real mining unchanged.</p>
+              </div>
+            )}
 
             <div className={`rounded-2xl p-4 flex items-center justify-between border ${
               isMiningEventActive
