@@ -1,6 +1,7 @@
 import { validateTelegramInitData } from '../lib/telegram-auth.js';
 import { supabaseAdmin } from '../lib/supabase-admin.js';
 import { refreshAmbassador } from '../lib/apxn-ambassador.js';
+import { isCurrentAmbassadorVerification } from '../lib/ambassador-verification-window.mjs';
 
 const SIZE = 64, MAX_BYTES = 2 * 1024 * 1024;
 const attempts = new Map();
@@ -199,8 +200,9 @@ async function sync(id,matches=null,observed=null,activate=false) {
   const {data,error}=await supabaseAdmin.rpc('apxn_photo_sync',{p_id:id,p_matches:matches,p_observed_at:observed,p_activate:activate});
   if(error||!data)throw Error('Photo service unavailable');return data;
 }
-async function refresh(id,manual,env,request) {
+async function refresh(id,manual,env,request,reuseValidVerification=false) {
   const current=await sync(id);
+  if(reuseValidVerification && !manual && isCurrentAmbassadorVerification(current,now()))return current;
   const t=now();
   const wait=manual?RETRY_MS:AUTO_RETRY_MS;
   // Automatic checks include inactive accounts so new logos are activated.
@@ -230,11 +232,11 @@ export async function photoMiddleware(request,env,ctx,handler) {
   let body,id;
   try{body=await request.clone().json();id=String(validateTelegramInitData(body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
   let photo;
-  // The ambassador route already refreshes the name on every status request.
-  // Mining endpoints must check it too, before their balance settlement.
+  // The ambassador route owns name status and manual name checks.
+  // Keep the existing stronger checks before mining settlement.
   // Keep the name and photo failures independent.
   const nameCheck=path==='/api/ambassador'?Promise.resolve():refreshAmbassador(id,true).catch(()=>{console.warn('APXN name verification unavailable');});
-  const photoCheck=refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request).then(value=>{photo=value;}).catch(()=>{console.warn('APXN photo verification: STATUS_SYNC');photo=null;});
+  const photoCheck=refresh(id,path==='/api/ambassador'&&body.activatePhoto===true,env,request,path==='/api/ambassador').then(value=>{photo=value;}).catch(()=>{console.warn('APXN photo verification: STATUS_SYNC');photo=null;});
   await Promise.all([nameCheck,photoCheck]);
   const response=await handler.fetch(request,env,ctx);
   if(path!=='/api/ambassador'||!response.ok)return response;

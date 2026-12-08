@@ -17,6 +17,7 @@ const response = (data, status = 200) => NextResponse.json(data, {
 
 export async function POST(request) {
   let id;
+  let verifyName = false;
   try {
     const body = await request.json();
     const initData = body?.initData;
@@ -24,13 +25,15 @@ export async function POST(request) {
       return response({ error: 'Invalid Telegram authentication' }, 401);
     }
     id = String(validateTelegramInitData(initData).user.id);
+    verifyName = body.activate === true;
   } catch {
     return response({ error: 'Invalid Telegram authentication' }, 401);
   }
 
   try {
-    // Preserve the existing automatic name verification behavior.
-    const name = await refreshAmbassador(id, true);
+    // Passive status reads may reuse a still-valid result. Explicit name
+    // verification and the separate pre-mining settlement check never do.
+    const name = await refreshAmbassador(id, true, { reuseValidVerification: !verifyName });
 
     // Never grant or revoke photo rewards here. In Cloudflare the worker
     // has already checked the photo, when required, against /logo2.png.

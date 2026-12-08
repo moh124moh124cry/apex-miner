@@ -4,6 +4,7 @@ import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
 
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { nextAmbassadorVerificationDelay } from '../../lib/ambassador-verification-window.mjs';
 
 // Both rewards are server-controlled.
 const LOGO_PATH = '/logo2.png';
@@ -16,6 +17,7 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
   const [photoMessage, setPhotoMessage] = useState('');
   const [clock, setClock] = useState(Date.now());
   const inFlight = useRef(false);
+  const lastStatusLoad = useRef(null);
   const callback = useRef(onBalance);
   callback.current = onBalance;
   const load = async (activate = false, activatePhoto = false) => {
@@ -29,6 +31,7 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
         body: JSON.stringify({initData, activate, activatePhoto}), cache: 'no-store' });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error('Verification unavailable. Try again later.');
+      lastStatusLoad.current = { userId, at: Date.now() };
       setStatus(data);
       if (data.changed || activate || activatePhoto) callback.current(Number(data.balance));
       if (activatePhoto || data.photo?.photoMessage) setPhotoMessage(data.photo?.photoMessage || 'Photo verification temporarily unavailable.');
@@ -40,7 +43,11 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
   useEffect(() => {
     if (!userId || !isDataLoaded) return;
     void load();
-    const focus = () => { if (document.visibilityState === 'visible') void load(); };
+    const focus = () => {
+      const last = lastStatusLoad.current;
+      if (document.visibilityState === 'visible' &&
+          (last?.userId !== userId || Date.now() - last.at >= 30000)) void load();
+    };
     document.addEventListener('visibilitychange', focus);
     return () => document.removeEventListener('visibilitychange', focus);
   }, [userId, isDataLoaded]);
@@ -49,13 +56,17 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    const nameDue = status?.active && Date.parse(status.verifiedUntil) <= Date.now();
-    const photoDue = status?.photo?.active && Date.parse(status.photo.verifiedUntil) <= Date.now();
-    if (!nameDue && !photoDue) return;
-    void load();
-    const timer = setInterval(() => void load(), 300000);
-    return () => clearInterval(timer);
-  }, [userId, isDataLoaded, status?.active, status?.verifiedUntil, status?.photo?.active, status?.photo?.verifiedUntil, Math.floor(clock / 60000)]);
+    if (!userId || !isDataLoaded) return;
+    const delay = nextAmbassadorVerificationDelay(status);
+    if (delay === null) return;
+    let timer = null;
+    const recheck = () => {
+      if (document.visibilityState === 'visible') void load();
+      timer = setTimeout(recheck, 300000);
+    };
+    timer = setTimeout(recheck, delay);
+    return () => clearTimeout(timer);
+  }, [userId, isDataLoaded, status?.active, status?.verifiedUntil, status?.photo?.active, status?.photo?.verifiedUntil]);
   const active = Boolean(status?.active && Date.parse(status.verifiedUntil) > clock);
   const lastClaim = Date.parse(status?.lastClaim || '');
   const sessionEnd = Date.parse(status?.sessionEnd || '');
