@@ -1,6 +1,5 @@
 "use client";
 
-import KycPreview from './KycPreview';
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -874,6 +873,40 @@ export default function Home() {
 
   // APXN Profile is isolated from mining, tasks, ads and payment state.
   const [showProfile, setShowProfile] = useState(false);
+  const [kycPreview, setKycPreview] = useState(null);
+  const [kycBusy, setKycBusy] = useState(false);
+  const [kycError, setKycError] = useState('');
+  const [kycClock, setKycClock] = useState(Date.now());
+  const [kycClockOffset, setKycClockOffset] = useState(0);
+  const kycEligible = !!kycPreview?.eligible;
+  const kycCompleted = kycEligible && !!kycPreview?.completedAt;
+  const kycStages = kycPreview?.stages || [];
+  const kycSeconds = Math.max(0, Math.ceil((Date.parse(kycPreview?.expiresAt || '') - kycClock - kycClockOffset) / 1000) || 0);
+  const kycActive = kycEligible && !!kycPreview?.acceptedAt && !kycCompleted && kycSeconds > 0;
+  const kycCurrent = Math.floor(kycStages.length / 2);
+  const kycVP = Number(kycPreview?.verifiedPoints || 0);
+  const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
+  const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const kycAction = async (action = 'status', stage = null) => {
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) return;
+    setKycBusy(true); setKycError('');
+    try {
+      const response = await fetch('/api/kyc-preview', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({initData, action, stage}), cache:'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Preview unavailable');
+      const t = Date.now();
+      setKycPreview(data); setKycClock(t);
+      if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
+    } catch(e) { setKycError(e.message); }
+    finally { setKycBusy(false); }
+  };
+  useEffect(() => { if (activeTab === 'boosts' || showProfile) void kycAction(); }, [activeTab, showProfile]);
+  useEffect(() => {
+    if (activeTab !== 'boosts' || !kycPreview?.acceptedAt || kycCompleted) return;
+    const timer = setInterval(() => setKycClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [activeTab, kycPreview?.acceptedAt, kycCompleted]);
   const [hasEarlyAccessBadge, setHasEarlyAccessBadge] = useState(false);
   const [profileBadgeChecked, setProfileBadgeChecked] = useState(false);
   const [profileBadgeLoading, setProfileBadgeLoading] = useState(false);
@@ -4819,9 +4852,9 @@ export default function Home() {
 
                     {/* Actual mining balance. */}
                     <div className="relative z-10 mt-2 min-w-0">
-                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{apText("MINING BALANCE")}</p>
+                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{kycCompleted ? "TEST MINING BALANCE" : apText("MINING BALANCE")}</p>
                       <p className="mt-1 break-all text-[clamp(1.25rem,5.5vw,1.9rem)] font-black leading-tight tracking-tight text-white [font-variant-numeric:tabular-nums]">
-                        {Number(balance || 0).toLocaleString('en-US', {
+                        {Number(kycCompleted ? kycPreview.testBalance : balance || 0).toLocaleString('en-US', {
                           minimumFractionDigits: 4,
                           maximumFractionDigits: 4,
                         })}
@@ -4855,12 +4888,12 @@ export default function Home() {
                 <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-violet-600/15 blur-3xl" aria-hidden="true" />
                 <div className="relative flex items-center gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-violet-400/70 bg-violet-950/40 text-3xl shadow-[0_0_18px_rgba(155,90,255,0.22)]">
-                    🔒
+                    {kycCompleted ? "✅" : "🔒"}
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("VERIFIED APXN POINTS")}</h3>
-                    <p className="mt-1 text-2xl font-black text-white">{apText("Locked")}</p>
-                    <p className="mt-1 text-sm font-bold text-violet-300">{apText("Membership & Loyalty")}</p>
+                    <p className="mt-1 text-2xl font-black text-white">{kycCompleted ? kycFmt(kycVP) : apText("Locked")}</p>
+                    <p className="mt-1 text-sm font-bold text-violet-300">{kycCompleted ? "TEST MODE · " + (kycPreview.premium ? "Premium Partner" : "Partner") : apText("Membership & Loyalty")}</p>
                   </div>
                 </div>
               </section>
@@ -4872,24 +4905,24 @@ export default function Home() {
               >
                 <div className="flex items-center gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-violet-400/70 bg-violet-950/40 text-3xl shadow-[0_0_18px_rgba(155,90,255,0.22)]">
-                    🔒
+                    {kycCompleted ? "✅" : "🔒"}
                   </div>
                   <div>
                     <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("APXN LEVEL")}</h3>
-                    <p className="mt-1 text-2xl font-black text-white">{apText("Locked")}</p>
+                    <p className="mt-1 text-2xl font-black text-white">{kycCompleted ? "L" + kycLevel : apText("Locked")}</p>
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2.5">
-                  {['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'].map((level) => (
+                  {['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'].map((level, idx) => (
                     <div
                       key={level}
-                      className="rounded-xl border border-slate-500/65 bg-[#050b1e]/75 py-2.5 text-center text-xs font-black text-slate-400 sm:text-sm"
+                      className={`rounded-xl border py-2.5 text-center text-xs font-black sm:text-sm ${kycCompleted && kycLevel===idx+1 ? "border-green-400 bg-green-700 text-white" : "border-slate-500/65 bg-[#050b1e]/75 text-slate-400"}`}
                     >
                       {level}
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">{apText("Levels based on verified APXN Points")}</p>
+                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">{apText("Levels based on verified APXN Points")}{kycCompleted ? " · TEST MODE" : ""}</p>
               </section>
               <section className="mt-4 rounded-[25px] border border-indigo-400/45 bg-gradient-to-br from-[#10234c] to-[#171039] p-4 sm:p-5"
                 aria-label={apText("BSC Wallet Address")}>
@@ -5580,9 +5613,19 @@ export default function Home() {
       {activeTab === 'boosts' && (
         <div className="flex-1 w-full flex flex-col px-4 pt-4 overflow-y-auto">
           <h2 className="text-2xl font-bold text-white mb-2 text-center">{apText("Upgrade Store 🛒")}</h2>
-<KycPreview />
+{kycEligible && (
+  <section className="mt-2 mb-6 rounded-xl border border-blue-500 p-4 text-white bg-slate-900">
+    <h2 className="font-bold text-blue-300">KYC — APXN Membership &amp; Loyalty</h2>
+    <p className="text-xs text-yellow-300">TEST MODE · No real points, Stars or rewards are changed.</p>
+    {!kycPreview.acceptedAt && <button disabled={kycBusy} onClick={() => kycAction('accept')} className="mt-3 w-full bg-blue-600 rounded p-3">Accept Invitation</button>}
+    {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>Test balance: {kycFmt(kycPreview.testBalance)} · Simulated Stars: {kycPreview.simulatedStars}</p></>}
+    {kycPreview.acceptedAt && !kycActive && !kycCompleted && <p>Invitation expired.</p>}
+    {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.premium?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.premium?'50%':'20%'} converted: {kycFmt(kycPreview.convertedPoints)}</p><p>Test verified balance: {kycFmt(kycVP)}</p><p>Test mining balance: {kycFmt(kycPreview.testBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
+    {kycError && <p role="alert" className="text-red-300">{kycError}</p>}
+  </section>
+)}
 
-          <div className="mt-2 mb-6 bg-red-900/40 border border-red-500/50 rounded-lg p-4 shadow-lg shadow-red-900/20">
+          {!kycEligible && <div className="mt-2 mb-6 bg-red-900/40 border border-red-500/50 rounded-lg p-4 shadow-lg shadow-red-900/20">
             <div className="flex items-start gap-3">
               <span className="text-xl">⚠️</span>
               <div>
@@ -5593,7 +5636,7 @@ export default function Home() {
                 </p>
               </div>
             </div>
-          </div>
+          </div>}
 <div className="mb-6 w-full rounded-2xl border border-yellow-400/40 bg-yellow-400/10 p-4 shadow-lg">
   <div className="flex items-center gap-3">
     <span className="text-2xl">🎁</span>
@@ -5641,29 +5684,33 @@ export default function Home() {
           ].map((level, index) => (
             <div key={index} className="mb-8 w-full">
               <h2 className="text-lg font-semibold mb-4 border-b border-slate-700 pb-2 text-white flex items-center gap-2">
-                {apText(level.title)}
+                {apText(level.title)} {kycEligible && <span className="ml-auto text-sm text-blue-300">{kycStages.filter(id=>Math.floor((id-1)/4)===index).length}/2</span>}
               </h2>
 
               <div className="grid grid-cols-2 gap-3">
-                {level.items.map((item, idx) => (
-                  <div
+                {level.items.map((item, idx) => {
+                  const stageId=index*4+idx+1;
+                  const done=kycStages.includes(stageId);
+                  const enabled=kycActive && kycCurrent===index && !done && !kycBusy;
+                  return <div
                     key={idx}
-                    className="relative bg-slate-900 border border-slate-800 rounded-xl p-3 overflow-hidden grayscale opacity-75 transition-all hover:grayscale-0 hover:opacity-100 shadow-md"
+                    className={`relative bg-slate-900 border rounded-xl p-3 overflow-hidden transition-all shadow-md ${done ? "border-green-500" : enabled ? "border-blue-500" : "border-slate-800 grayscale opacity-75"}`}
                   >
-                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{apText("🔒 Soon")}</div>
+                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{done ? "✓ Done" : enabled ? "Open" : kycEligible ? "🔒 Locked" : apText("🔒 Soon")}</div>
                     <div className="text-center mt-4">
                       <h3 className="font-bold text-sm text-gray-200">{apText(item.name)}</h3>
                       <div className="text-green-400 text-[11px] font-bold mt-1">{item.boost}</div>
 
                       <button
-                        disabled
-                        className="mt-3 w-full bg-slate-800 text-gray-400 py-2 rounded-lg text-xs font-bold cursor-not-allowed border border-slate-700"
+                        disabled={!enabled}
+                        onClick={() => kycAction("stage", stageId)}
+                        className={`mt-3 w-full py-2 rounded-lg text-xs font-bold border ${done ? "bg-green-900 text-green-200 border-green-600" : enabled ? "bg-blue-600 text-white border-blue-400" : "bg-slate-800 text-gray-400 border-slate-700 cursor-not-allowed"}`}
                       >
-                        {item.price} {apText(level.currency)}
+                        {done ? "✓ Done" : <>{item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
                       </button>
                     </div>
                   </div>
-                ))}
+                })}
               </div>
             </div>
           ))}
