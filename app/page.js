@@ -885,6 +885,13 @@ export default function Home() {
   const kycActive = kycEligible && !!kycPreview?.acceptedAt && !kycCompleted && kycSeconds > 0;
   const kycCurrent = Math.floor(kycStages.length / 2);
   const kycVP = Number(kycPreview?.verifiedPoints || 0);
+  const kycSpeedSeconds = Math.max(0, Math.ceil((Date.parse(kycPreview?.speedUntil || '') - kycClock - kycClockOffset)/1000)||0);
+  const kycFirstTerm = kycCompleted && Date.parse(kycPreview?.firstSpeedEndsAt || '') > kycClock+kycClockOffset;
+  const kycSpeedStage = Number(kycPreview?.speedStage || 0);
+  const kycSpeedActive = kycCompleted && kycSpeedSeconds>0 && kycSpeedStage>=5;
+  const kycSpeedRates = [0,0,0,0,0.006,0.007,0.008,0.010,0.030,0.040,0.050,0.060];
+  const kycSpeedPrice = stage => (stage-4)*10;
+  const kycCharge = stage => !kycFirstTerm && kycSpeedActive && stage>kycSpeedStage ? kycSpeedPrice(stage)-kycSpeedPrice(kycSpeedStage) : kycSpeedPrice(stage);
   const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
@@ -903,10 +910,10 @@ export default function Home() {
   };
   useEffect(() => { if (activeTab === 'boosts' || showProfile) void kycAction(); }, [activeTab, showProfile]);
   useEffect(() => {
-    if (activeTab !== 'boosts' || !kycPreview?.acceptedAt || kycCompleted) return;
+    if ((activeTab !== 'boosts' && !showProfile) || !kycPreview?.acceptedAt) return;
     const timer = setInterval(() => setKycClock(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [activeTab, kycPreview?.acceptedAt, kycCompleted]);
+  }, [activeTab, showProfile, kycPreview?.acceptedAt]);
   const [hasEarlyAccessBadge, setHasEarlyAccessBadge] = useState(false);
   const [profileBadgeChecked, setProfileBadgeChecked] = useState(false);
   const [profileBadgeLoading, setProfileBadgeLoading] = useState(false);
@@ -5621,6 +5628,13 @@ export default function Home() {
     {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>Test balance: {kycFmt(kycPreview.testBalance)} · Simulated Stars: {kycPreview.simulatedStars}</p></>}
     {kycPreview.acceptedAt && !kycActive && !kycCompleted && <p>Invitation expired.</p>}
     {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.premium?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.premium?'50%':'20%'} converted: {kycFmt(kycPreview.convertedPoints)}</p><p>Test verified balance: {kycFmt(kycVP)}</p><p>Test mining balance: {kycFmt(kycPreview.testBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
+    {kycCompleted && <div className="mt-3 rounded-lg border border-green-500/40 bg-green-950/30 p-3">
+      <h3 className="font-bold text-green-300">KYC Speed · TEST MODE</h3>
+      <p className="text-lg font-bold">+{kycSpeedActive ? kycSpeedRates[kycSpeedStage-1].toFixed(3) : "0.000"} APXN/s</p>
+      <p className="text-xs">{kycFirstTerm ? "Initial 30-day period" : "Weekly speed · 7 days"}</p>
+      <p className="font-mono">{Math.floor(kycSpeedSeconds/86400)}d {Math.floor(kycSpeedSeconds%86400/3600)}h {Math.floor(kycSpeedSeconds%3600/60)}m {kycSpeedSeconds%60}s</p>
+      <p className="text-xs">Last simulated charge: {kycPreview.lastSpeedCharge || 0} ⭐</p>
+    </div>}
     {kycError && <p role="alert" className="text-red-300">{kycError}</p>}
   </section>
 )}
@@ -5691,7 +5705,7 @@ export default function Home() {
                 {level.items.map((item, idx) => {
                   const stageId=index*4+idx+1;
                   const done=kycStages.includes(stageId);
-                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)));
+                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)) && !(kycCompleted && !kycFirstTerm && kycSpeedActive && stageId<kycSpeedStage));
                   return <div
                     key={idx}
                     className={`relative bg-slate-900 border rounded-xl p-3 overflow-hidden transition-all shadow-md ${done ? "border-green-500" : enabled ? "border-blue-500" : "border-slate-800 grayscale opacity-75"}`}
@@ -5703,10 +5717,10 @@ export default function Home() {
 
                       <button
                         disabled={!enabled}
-                        onClick={() => kycAction("stage", stageId)}
+                        onClick={() => { if(index>0 && kycCompleted && !window.confirm("Simulate payment of "+kycCharge(stageId)+" Stars?")) return; void kycAction("stage", stageId); }}
                         className={`mt-3 w-full py-2 rounded-lg text-xs font-bold border ${done ? "bg-green-900 text-green-200 border-green-600" : enabled ? "bg-blue-600 text-white border-blue-400" : "bg-slate-800 text-gray-400 border-slate-700 cursor-not-allowed"}`}
                       >
-                        {done && index===0 ? "✓ Done" : <>{item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
+                        {done && index===0 ? "✓ Done" : <>{kycCompleted && index>0 ? kycCharge(stageId) : item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
                       </button>
                     </div>
                   </div>
