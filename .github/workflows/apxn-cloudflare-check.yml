@@ -10,6 +10,7 @@ on:
       - package.json
       - package-lock.json
       - app/**
+      - worker/**
       - lib/**
       - public/**
       - next.config.mjs
@@ -42,6 +43,9 @@ jobs:
 
       - name: Install exactly the committed dependencies
         run: npm ci
+
+      - name: Test channel relay
+        run: node --test worker/channel-relay.test.mjs
 
       - name: Check committed vinext compatibility
         run: npm exec -- vinext check

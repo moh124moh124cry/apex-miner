@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { APXNChannelRelay, handleChannelRelay, isOfficialPost, normalizePost, protectText, restoreText, buildOperations } from './channel-relay.js';
+import { APXNChannelRelay, handleChannelRelay, isOfficialPost, normalizePost, protectText, restoreText, buildOperations, communityTarget } from './channel-relay.js';
 
 const fixed = 1800000000000;
 const post = (id = 9, extra = {}) => ({
@@ -80,7 +80,7 @@ test('both groups receive one localized album; a failed group alone retries; unc
     const {translation:announcement} = JSON.parse(args.messages[1].content);
     translations.push(english?'en':'id');
     return {response:{translation:english?announcement:announcement.replace('Launch','Peluncuran')}};
-  }}, APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:()=>new Response('ok')})}};
+  }}, APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:(url)=>url.endsWith('/registry/list') ? Response.json([]) : new Response('ok')})}};
   const http = (body,status=200)=>Response.json(body,{status});
   globalThis.fetch = async (url,options) => {
     const method = url.split('/').at(-1), data = JSON.parse(options.body);
@@ -120,4 +120,50 @@ test('both groups receive one localized album; a failed group alone retries; unc
     assert.equal(sends.filter(s=>s.method==='uncertain').length,1);
     assert.equal(sends.filter(s=>s.method==='sendPhoto' && s.data.chat_id===-32).length,1);
   } finally { Date.now = realTime; globalThis.fetch = realFetch; }
+});
+
+test('recognizes supported country groups and excludes global or unknown groups', () => {
+  const chat = (username,title='') => ({id:-123,type:'supergroup',username,title});
+  assert.deepEqual(communityTarget(chat('ApexNetworkIndia')), {id:-123,name:'apexnetworkindia',lang:'Hindi'});
+  assert.equal(communityTarget(chat('ApexNetworkPakistan')).lang,'Urdu');
+  assert.equal(communityTarget(chat('ApexNetworkBangladesh')).lang,'Bengali');
+  assert.equal(communityTarget(chat('ApexNetworkIndia_ta')).lang,'Tamil');
+  assert.equal(communityTarget(chat('ApexNetworkIndia','India [en]')).lang,'English');
+  assert.equal(communityTarget(chat('ApexNetworkGlobal')),null);
+  assert.equal(communityTarget(chat('ApexNetworkUnknown')),null);
+});
+test('registered communities persist and can be removed', async () => {
+  const store = new Map();
+  const ctx = {storage:{get:async k=>store.get(k),put:async(k,v)=>store.set(k,v)},blockConcurrencyWhile:fn=>fn()};
+  const obj = new APXNChannelRelay(ctx,{});
+  const req = (action,body) => new Request('https://relay.internal/registry/'+action,{method:'POST',body:body?JSON.stringify(body):undefined});
+  const india = {id:-123,name:'apexnetworkindia',lang:'Hindi'};
+  assert.equal((await obj.fetch(req('upsert',india))).status,200);
+  assert.deepEqual(await (await obj.fetch(req('list'))).json(),[india]);
+  await obj.fetch(req('remove',{id:-123}));
+  assert.deepEqual(await (await obj.fetch(req('list'))).json(),[]);
+});
+test('registration requires a verified source-channel admin and bot admin membership',async()=>{
+  const realFetch=globalThis.fetch, calls=[];
+  let authorized=false;
+  const group={id:-123,type:'supergroup',username:'ApexNetworkIndia'};
+  const env={APXN_CHANNEL_RELAY_ON:'true',TELEGRAM_WEBHOOK_SECRET:'test-secret',BOT_TOKEN:'fixture',
+    APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:async(url,opts)=>{calls.push([url,JSON.parse(opts.body)]);return new Response('ok');}})}};
+  globalThis.fetch=async(url,opts)=>{
+    const method=url.split('/').at(-1), data=JSON.parse(opts.body);
+    const result=method==='getChat'?(data.chat_id===group.id?group:{id:-100001,type:'channel'}):
+      method==='getMe'?{id:99}: {status:data.user_id===99||authorized?'administrator':'member'};
+    return Response.json({ok:true,result});
+  };
+  try {
+    const update={my_chat_member:{chat:group,from:{id:55},new_chat_member:{status:'administrator'}}};
+    await handleChannelRelay(req(update),env,fixed);
+    assert.equal(calls.length,0);
+    authorized=true;
+    await handleChannelRelay(req(update),env,fixed);
+    assert.equal(calls.length,1);
+    assert.deepEqual(calls[0][1],{id:-123,name:'apexnetworkindia',lang:'Hindi'});
+    await handleChannelRelay(req({my_chat_member:{...update.my_chat_member,new_chat_member:{status:'left'}}}),env,fixed);
+    assert.match(calls[1][0],/registry\/remove$/);
+  } finally {globalThis.fetch=realFetch;}
 });

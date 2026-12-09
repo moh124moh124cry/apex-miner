@@ -3,6 +3,11 @@ const TARGETS = [
   { name: 'apexnetworkindonesia', lang: 'Indonesian' },
   { name: 'apexnetworknigeria', lang: 'English' },
 ];
+// Only groups approved by a source-channel administrator are dynamically registered.
+const COUNTRY_LANG = Object.freeze({"global":"en","official":"en","group":"en","international":"en","world":"en","nigeria":"en","ghana":"en","southafrica":"en","liberia":"en","sierraleone":"en","gambia":"en","uganda":"en","zambia":"en","zimbabwe":"en","botswana":"en","namibia":"en","malawi":"en","lesotho":"en","eswatini":"en","usa":"en","unitedstates":"en","uk":"en","unitedkingdom":"en","canada":"en","australia":"en","newzealand":"en","ireland":"en","singapore":"en","jamaica":"en","trinidadandtobago":"en","guyana":"en","barbados":"en","fiji":"en","indonesia":"id","indonesian":"id","vietnam":"vi","vietnamese":"vi","india":"hi","indian":"hi","bharat":"hi","hindi":"hi","arab":"ar","arabic":"ar","algeria":"ar","egypt":"ar","morocco":"ar","tunisia":"ar","libya":"ar","mauritania":"ar","sudan":"ar","saudiarabia":"ar","ksa":"ar","uae":"ar","unitedarabemirates":"ar","oman":"ar","qatar":"ar","kuwait":"ar","bahrain":"ar","iraq":"ar","jordan":"ar","palestine":"ar","syria":"ar","lebanon":"ar","yemen":"ar","france":"fr","francophone":"fr","senegal":"fr","ivorycoast":"fr","cotedivoire":"fr","cameroun":"fr","cameroon":"fr","benin":"fr","togo":"fr","burkinafaso":"fr","mali":"fr","niger":"fr","guinea":"fr","gabon":"fr","congo":"fr","drcongo":"fr","chad":"fr","centralafricanrepublic":"fr","djibouti":"fr","madagascar":"fr","haiti":"fr","monaco":"fr","spain":"es","mexico":"es","colombia":"es","argentina":"es","peru":"es","chile":"es","ecuador":"es","venezuela":"es","bolivia":"es","paraguay":"es","uruguay":"es","guatemala":"es","honduras":"es","elsalvador":"es","nicaragua":"es","costarica":"es","panama":"es","cuba":"es","dominicanrepublic":"es","puertorico":"es","equatorialguinea":"es","latam":"es","latinamerica":"es","brazil":"pt","brasil":"pt","portugal":"pt","angola":"pt","mozambique":"pt","caboverde":"pt","capeverde":"pt","guineabissau":"pt","saotomeandprincipe":"pt","russia":"ru","russian":"ru","ukraine":"uk","bangladesh":"bn","bengali":"bn","pakistan":"ur","iran":"fa","afghanistan":"fa","persian":"fa","turkey":"tr","turkiye":"tr","china":"zh","chinese":"zh","taiwan":"zh","japan":"ja","korea":"ko","southkorea":"ko","thailand":"th","malaysia":"ms","brunei":"ms","philippines":"tl","filipino":"tl","tagalog":"tl","germany":"de","austria":"de","italy":"it","kenya":"sw","tanzania":"sw","swahili":"sw","hausa":"ha","nepal":"ne","poland":"pl","netherlands":"nl","holland":"nl","suriname":"nl","romania":"ro","moldova":"ro","greece":"el","cyprus":"el","tamil":"ta","myanmar":"my","burma":"my","cambodia":"km"});
+const LANGUAGE_NAMES = Object.freeze({"en":"English","id":"Indonesian","vi":"Vietnamese","hi":"Hindi","ar":"Arabic","fr":"French","es":"Spanish","pt":"Portuguese","ru":"Russian","uk":"Ukrainian","bn":"Bengali","ur":"Urdu","fa":"Persian","tr":"Turkish","zh":"Chinese (Simplified)","ja":"Japanese","ko":"Korean","th":"Thai","ms":"Malay","tl":"Filipino","de":"German","it":"Italian","sw":"Swahili","ha":"Hausa","ne":"Nepali","pl":"Polish","nl":"Dutch","ro":"Romanian","el":"Greek","ta":"Tamil","my":"Burmese","km":"Khmer"});
+const REGISTRY_KEY = 'community-registry:v1';
+const MAX_DYNAMIC_GROUPS = 32;
 const MAX_AGE = 30 * 60 * 1000;
 const ALBUM_WAIT = 4500;
 const HOLD = 3 * 86400000;
@@ -21,6 +26,66 @@ function equal(a, b) {
   let x = 0;
   for (let i = 0; i < b.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return x === 0;
+}
+export function communityTarget(chat) {
+  const name = cleanName(chat?.username);
+  if (chat?.type !== 'supergroup' || !Number.isSafeInteger(chat.id) || chat.id >= 0 ||
+      !/^apexnetwork[a-z0-9_]+$/.test(name) ||
+      ['apexnetworkgroup','apexnetworkofficial','apexnetworkglobal','apexnetworkinternational','apexnetworkworld'].includes(name)) return null;
+  const suffix = name.slice('apexnetwork'.length).replace(/(?:apxn|community|official|group)+$/g,'');
+  const tagged = String(chat.title || '').match(/\[([a-z]{2,3})\]/i)?.[1]?.toLowerCase();
+  const explicit = name.match(/_([a-z]{2,3})$/)?.[1] || tagged;
+  const compact = suffix.replace(/_/g,'');
+  const named = Object.keys(COUNTRY_LANG).sort((a,b)=>b.length-a.length)
+    .find(k=>compact.endsWith(k) && Object.hasOwn(COUNTRY_LANG,compact.slice(0,-k.length)));
+  const code = (Object.hasOwn(LANGUAGE_NAMES,explicit) && explicit) ||
+    (Object.hasOwn(COUNTRY_LANG,compact) && COUNTRY_LANG[compact]) ||
+    (Object.hasOwn(LANGUAGE_NAMES,compact) && compact) ||
+    (named && COUNTRY_LANG[named]);
+  return code ? {name,lang:LANGUAGE_NAMES[code],id:chat.id} : null;
+}
+function registry(env) {
+  return env.APXN_CHANNEL_RELAY.get(env.APXN_CHANNEL_RELAY.idFromName(REGISTRY_KEY));
+}
+async function getTargets(env) {
+  const res = await registry(env).fetch('https://relay.internal/registry/list',{method:'POST'});
+  if (!res.ok) throw new Error('registry_unavailable');
+  const dynamic = await res.json();
+  if (!Array.isArray(dynamic)) throw new Error('registry_invalid');
+  return [...TARGETS, ...dynamic.filter(t=>!TARGETS.some(x=>x.name===t.name))];
+}
+async function registerCommunity(update, env) {
+  const event = update?.my_chat_member;
+  const message = update?.message;
+  const command = /^\/relay_register(?:@[a-z0-9_]+)?\s*$/i.test(message?.text || '');
+  if (!event && !command) return null;
+  const chat = event?.chat || message?.chat;
+  const actor = event?.from || message?.from;
+  if (chat?.type !== 'supergroup' || !Number.isSafeInteger(chat.id) || chat.id >= 0) return null;
+  const target = communityTarget(chat);
+  if (!env.APXN_CHANNEL_RELAY || !env.BOT_TOKEN) return command ? reply(503,'Relay unavailable') : null;
+  try {
+    if (event && event.new_chat_member?.status !== 'administrator') {
+      const res = await registry(env).fetch('https://relay.internal/registry/remove',{method:'POST',body:JSON.stringify({id:chat.id})});
+      return res.ok ? null : reply(503,'Relay unavailable');
+    }
+    if (!target || TARGETS.some(t=>t.name===target.name) || !Number.isSafeInteger(actor?.id) || actor.is_bot) return command ? reply() : null;
+    const source = await telegram(env,'getChat',{chat_id:'@'+CHANNEL});
+    const actorRole = await telegram(env,'getChatMember',{chat_id:source.id,user_id:actor.id});
+    if (!['creator','administrator'].includes(actorRole?.status) || source.linked_chat_id === chat.id) return command ? reply() : null;
+    const current = await telegram(env,'getChat',{chat_id:chat.id});
+    const verified = communityTarget(current);
+    if (!verified || verified.name !== target.name || current.id !== chat.id) return command ? reply() : null;
+    const me = await telegram(env,'getMe',{});
+    const botRole = await telegram(env,'getChatMember',{chat_id:chat.id,user_id:me.id});
+    if (botRole?.status !== 'administrator') return command ? reply() : null;
+    const res = await registry(env).fetch('https://relay.internal/registry/upsert',{method:'POST',body:JSON.stringify(verified)});
+    if (!res.ok) return reply(503,'Relay unavailable');
+    return command ? reply() : null;
+  } catch (err) {
+    if (err instanceof SendFailure && !err.safeRetry) return command ? reply() : null;
+    return reply(503,'Relay unavailable');
+  }
 }
 export function isOfficialPost(p, now = Date.now()) {
   return p?.chat?.type === 'channel' && cleanName(p.chat.username) === CHANNEL &&
@@ -56,8 +121,11 @@ export async function handleChannelRelay(request, env, now = Date.now()) {
   if (request.method === 'GET' && request.headers.has('x-apxn-relay-probe')) return verifyRelay(request, env);
   if (request.method !== 'POST') return null;
   if (!equal(request.headers.get('x-telegram-bot-api-secret-token'), env.TELEGRAM_WEBHOOK_SECRET)) return null;
-  let post;
-  try { post = (await request.clone().json())?.channel_post; } catch { return null; }
+  let update;
+  try { update = await request.clone().json(); } catch { return null; }
+  const registration = await registerCommunity(update, env);
+  if (registration) return registration;
+  const post = update?.channel_post;
   if (!post) return null;
   if (!isOfficialPost(post, now)) return reply();
   const item = normalizePost(post);
@@ -164,10 +232,10 @@ async function verifyRelay(request, env) {
     const member = await telegram(env, 'getChatMember', {chat_id:source.id,user_id:me.id});
     return ['administrator','creator','member'].includes(member?.status);
   });
-  const targets = await Promise.all(TARGETS.map(async ({name,lang}) => ({
+  const targets = await Promise.all((await getTargets(env).catch(()=>TARGETS)).map(async ({name,lang,id}) => ({
     lang, ready: await checked(async () => {
       if (!me || !source) return false;
-      const chat = await telegram(env, 'getChat', {chat_id:'@'+name});
+      const chat = await telegram(env, 'getChat', {chat_id:id ?? '@'+name});
       if (chat.type !== 'supergroup' || cleanName(chat.username) !== name || source.linked_chat_id === chat.id) return false;
       const p = await telegram(env, 'getChatMember', {chat_id:chat.id,user_id:me.id});
       if (['creator','administrator'].includes(p?.status)) return true;
@@ -261,6 +329,25 @@ export class APXNChannelRelay {
       if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + HOLD);
       return reply();
     });
+    if (path.startsWith('/registry/')) {
+      const action = path.slice('/registry/'.length);
+      const value = action === 'list' ? null : await request.json();
+      return this.ctx.blockConcurrencyWhile(async () => {
+        let entries = (await this.ctx.storage.get('communities')) ?? [];
+        if (action === 'list') return Response.json(entries);
+        if (!Number.isSafeInteger(value?.id) || value.id >= 0) return reply(400);
+        if (action === 'remove') entries = entries.filter(t=>t.id!==value.id);
+        else if (action === 'upsert') {
+          if (!/^apexnetwork[a-z0-9_]+$/.test(value.name || '') ||
+              !Object.values(LANGUAGE_NAMES).includes(value.lang)) return reply(400);
+          entries = entries.filter(t=>t.id!==value.id && t.name!==value.name);
+          if (entries.length >= MAX_DYNAMIC_GROUPS) return reply(409);
+          entries.push({id:value.id,name:value.name,lang:value.lang});
+        } else return reply(404);
+        await this.ctx.storage.put('communities',entries);
+        return reply();
+      });
+    }
     if (path !== '/enqueue') return reply(404);
     const item = await request.json();
     return this.ctx.blockConcurrencyWhile(async () => {
@@ -296,8 +383,13 @@ export class APXNChannelRelay {
     }
     // Arm a watchdog before network I/O so interrupted deliveries are reconciled without duplicates.
     await storage.setAlarm(Date.now() + 120000);
+    if (!state.routes) {
+      state.routes = await getTargets(this.env);
+      await storage.put('job',state);
+    }
+    const routes = state.routes;
     let next = Infinity;
-    for (const target of TARGETS) {
+    for (const target of routes) {
       const s = state.targets[target.name] ??= { state: 'queued', cursor: 0, retries: 0 };
       const save = () => storage.put('job', state);
       if (done(s)) continue;
@@ -310,9 +402,10 @@ export class APXNChannelRelay {
       if (s.after > Date.now()) { next = Math.min(next, s.after); continue; }
       try {
         if (!s.ops) {
-          const chat = await telegram(this.env, 'getChat', { chat_id: '@' + target.name });
+          const chat = await telegram(this.env, 'getChat', { chat_id: target.id ?? '@' + target.name });
           if (!chat || chat.type !== 'supergroup' || cleanName(chat.username) !== target.name ||
-              !Number.isSafeInteger(chat.id) || chat.id >= 0 || chat.id === state.items[0].chat) {
+              !Number.isSafeInteger(chat.id) || chat.id >= 0 || chat.id === state.items[0].chat ||
+              (target.id != null && chat.id !== target.id)) {
             throw new SendFailure('unexpected_destination');
           }
           // Cache successful individual captions across retries, preserving album grouping.
@@ -350,7 +443,7 @@ export class APXNChannelRelay {
         }
       }
     }
-    if (TARGETS.every((t) => done(state.targets[t.name]))) {
+    if (routes.every((t) => done(state.targets[t.name]))) {
       await storage.put('job', { sealed: true, complete: true, items: [], targets: {} });
       await storage.setAlarm(Date.now() + HOLD);
     } else {
