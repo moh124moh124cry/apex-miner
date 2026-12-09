@@ -880,6 +880,7 @@ export default function Home() {
   const [kycClock, setKycClock] = useState(Date.now());
   const [kycClockOffset, setKycClockOffset] = useState(0);
   const kycRequestSeq = useRef(0);
+  const kycActionInFlight = useRef(false);
   const kycEligible = !!kycPreview?.eligible;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
   const kycStages = kycPreview?.stages || [];
@@ -899,7 +900,8 @@ export default function Home() {
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
     const initData = window.Telegram?.WebApp?.initData;
-    if (!initData) return;
+    if (!initData || kycActionInFlight.current) return;
+    kycActionInFlight.current=true;
     const seq=++kycRequestSeq.current;
     setKycBusy(true); setKycError('');
     try {
@@ -911,7 +913,7 @@ export default function Home() {
       setKycPreview(data); setKycClock(t);
       if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
     } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
-    finally { if(seq===kycRequestSeq.current) setKycBusy(false); }
+    finally { kycActionInFlight.current=false; if(seq===kycRequestSeq.current) setKycBusy(false); }
   };
   useEffect(() => {
     if ((activeTab !== 'boosts' && activeTab !== 'mine' && !showProfile) || !kycPreview?.acceptedAt) return;
@@ -1011,6 +1013,15 @@ export default function Home() {
   useEffect(() => {
     if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || showProfile)) void kycAction();
   },[isDataLoaded,userId,activeTab,showProfile]);
+  useEffect(()=>{
+    if(!kycEligible || !isDataLoaded || !userId || userId==='test_user') return;
+    const refresh=()=>{if(document.visibilityState==='visible') void kycAction('status');};
+    const timer=setInterval(refresh,15000);
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('focus',refresh);
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
+  },[kycEligible,isDataLoaded,userId]);
+  useEffect(()=>{if(kycPreview?.badgeActive===false){setShowAirdropClaim(false);setHasEarlyAccessBadge(false);}},[kycPreview?.badgeActive]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
   const [ambassadorCopied, setAmbassadorCopied] = useState(false);
@@ -5701,7 +5712,7 @@ export default function Home() {
     {!kycPreview.acceptedAt && <button disabled={kycBusy} onClick={() => kycAction('accept')} className="mt-3 w-full bg-blue-600 rounded p-3">Accept Invitation</button>}
     {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>Test balance: {kycFmt(kycPreview.testBalance)} · Simulated Stars: {kycPreview.simulatedStars}</p></>}
     {kycPreview.acceptedAt && !kycActive && !kycCompleted && <p>Invitation expired.</p>}
-    {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.premium?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.premium?'50%':'20%'} converted: {kycFmt(kycPreview.convertedPoints)}</p><p>Test verified balance: {kycFmt(kycVP)}</p><p>Test mining balance: {kycFmt(kycPreview.testBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
+    {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.badgeActive?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.conversionPercent ?? 20}% converted: {kycFmt(kycPreview.convertedPoints)}</p><p>Test verified balance: {kycFmt(kycVP)}</p><p>Test mining balance: {kycFmt(kycPreview.testBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
     {kycCompleted && <div className="mt-3 rounded-lg border border-green-500/40 bg-green-950/30 p-3">
       <h3 className="font-bold text-green-300">KYC Speed · TEST MODE</h3>
       <p className="text-lg font-bold">+{kycSpeedActive ? kycSpeedRates[kycSpeedStage-1].toFixed(3) : "0.000"} APXN/s</p>
