@@ -4804,6 +4804,50 @@ export default function Home() {
             </div>
 
                                       {/* APXN compact premium card — straight, no rotation. */}
+            {kycCompleted ? (
+              <div className="mt-6 rounded-[25px] p-[2px] shadow-[0_0_22px_rgba(95,90,255,0.45)]" style={{background:'linear-gradient(125deg,#28e5ff,#387cff 35%,#a246ff 70%,#fa44ef)'}}>
+                <div className="relative overflow-hidden rounded-[23px] p-3 sm:p-5" style={{background:'radial-gradient(ellipse at 0% 0%,#163d78 0%,transparent 55%),radial-gradient(ellipse at 100% 100%,#3d125f 0%,transparent 60%),#08142f'}}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <img src="/logo2.png" alt="APXN" className="h-11 w-11 shrink-0 rounded-xl border border-cyan-300/70 shadow-[0_0_12px_rgba(0,192,255,.45)]"/>
+                      <div className="min-w-0"><p className="truncate text-base font-black text-white">{firstName && firstName !== 'Unknown' ? firstName : 'APXN'}</p><p className="text-[8px] font-bold tracking-widest text-blue-200">APXN MEMBER</p></div>
+                    </div>
+                    {kycPreview.previewBadgeRate===0.005 && <div className="flex shrink-0 flex-col items-center"><img src="https://apxn.network/apxn-early-access-badge.png" alt="Early Access" className="h-12 w-12 object-contain drop-shadow-[0_0_7px_rgba(34,197,94,.8)]"/><span className="rounded-full border border-emerald-400 px-1.5 py-0.5 text-[7px] font-bold text-emerald-200">EARLY ACCESS</span></div>}
+                  </div>
+                  <div className="my-4 flex justify-center">
+                    <div className="relative flex w-full max-w-[250px] flex-col items-center">
+                      {kycPreview.previewBadgeRate===0.005 && <span className="relative z-10 -mb-2 text-3xl drop-shadow-[0_0_8px_rgba(250,204,21,.8)]" aria-hidden="true">👑</span>}
+                      <div className="flex w-full items-center justify-center gap-1">
+                        <span aria-hidden="true" className="text-3xl text-yellow-300">❧</span>
+                        <div className="flex-1 rounded-[15px] border-2 border-yellow-300 px-2 py-3 text-center shadow-[0_0_12px_rgba(250,204,21,.5)]" style={{background:kycPreview.previewBadgeRate===0.005?'linear-gradient(#174a19,#06200d)':'linear-gradient(#202b58,#111633)'}}>
+                          <p className="text-[15px] font-black leading-tight tracking-wide text-white sm:text-xl">{kycPreview.previewBadgeRate===0.005?'PREMIUM PARTNER':'PARTNER'}</p>
+                        </div>
+                        <span aria-hidden="true" className="rotate-180 text-3xl text-yellow-300">❧</span>
+                      </div>
+                      <span className="-mt-1 rounded-sm bg-gradient-to-r from-yellow-600 via-yellow-300 to-yellow-600 px-5 py-1 text-[10px] font-black tracking-wider text-slate-950">APXN PARTNER</span>
+                      {kycPreview.previewBadgeRate===0.005 && <span className="mt-1 text-sm tracking-widest text-yellow-300" aria-hidden="true">★★★★★</span>}
+                    </div>
+                  </div>
+                  <div className="mb-3 flex flex-wrap justify-center gap-1.5">
+                    <span className="rounded-full border border-green-400/80 bg-green-950/60 px-2 py-1 text-[9px] font-bold text-green-200">✓ MEMBERSHIP COMPLETED</span>
+                    {kycPreview.previewBadgeRate===0.005 && <span className="rounded-full border border-cyan-400/80 bg-cyan-950/60 px-2 py-1 text-[9px] font-bold text-cyan-200">✓ BADGE ACTIVE</span>}
+                    <span className="rounded-full border border-yellow-400/60 px-2 py-1 text-[9px] font-bold text-yellow-200">TEST MODE</span>
+                  </div>
+                  <div className="min-w-0 border-t border-white/10 pt-3">
+                    <p className="text-[10px] font-black tracking-widest text-blue-200">TEST MINING BALANCE</p>
+                    <p className="mt-1 break-all text-[clamp(1.25rem,5vw,1.9rem)] font-black leading-tight text-white tabular-nums">{kycMiningBalance.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})}</p>
+                    <p className="mt-1 text-xs font-black tracking-widest text-yellow-300">APXN POINTS</p>
+                  </div>
+                  {kycPreview.previewBadgeRate===0.005 && <div className="mt-4 space-y-2">
+                    <div className="flex items-center gap-3 rounded-xl border border-fuchsia-400 bg-fuchsia-950/35 p-2.5 shadow-[0_0_9px_rgba(217,70,239,.35)]"><span className="text-2xl" aria-hidden="true">🪂</span><div><p className="text-[9px] font-bold text-fuchsia-100">POTENTIAL AIRDROP · ELIGIBILITY REQUIRED</p><p className="text-lg font-black text-yellow-300">200 APXN</p></div></div>
+                    <div className="flex items-center gap-3 rounded-xl border border-cyan-400 bg-cyan-950/35 p-2.5 shadow-[0_0_9px_rgba(34,211,238,.3)]"><span className="text-2xl" aria-hidden="true">📈</span><div><p className="text-[9px] font-bold text-cyan-100">TARGET CEX LISTING PRICE</p><p className="text-lg font-black text-yellow-300">$0.30 / APXN</p></div></div>
+                    <div className="flex items-center gap-3 rounded-xl border border-yellow-300 bg-yellow-950/35 p-2.5 shadow-[0_0_9px_rgba(250,204,21,.3)]"><span className="text-2xl" aria-hidden="true">🪙</span><div><p className="text-[9px] font-bold text-yellow-100">AIRDROP TARGET VALUE</p><p className="text-lg font-black text-yellow-300">$60 USD</p></div></div>
+                    <p className="text-[9px] leading-relaxed text-slate-300">Illustrative target only. Airdrop subject to eligibility; listing, price and value are not guaranteed. No tokens credited in test mode.</p>
+                  </div>}
+                  <p className="mt-3 text-right text-lg font-black italic text-white">APXN</p>
+                </div>
+              </div>
+            ) : (
             <div className="mt-6 px-1">
               <div className="relative mx-auto w-full max-w-[355px]">
                 {/* Thin side edge creates depth without tilting the card. */}
@@ -4885,12 +4929,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-
-
-
-
-
-
+            )}
 
             {/* Future verified points remain locked until official unlock. */}
             <div className="mt-8 space-y-4">
@@ -4906,7 +4945,7 @@ export default function Home() {
                   <div className="min-w-0">
                     <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("VERIFIED APXN POINTS")}</h3>
                     <p className="mt-1 text-2xl font-black text-white">{kycCompleted ? kycFmt(kycVP) : apText("Locked")}</p>
-                    <p className="mt-1 text-sm font-bold text-violet-300">{kycCompleted ? "TEST MODE · " + (kycPreview.premium ? "Premium Partner" : "Partner") : apText("Membership & Loyalty")}</p>
+                    <p className="mt-1 text-sm font-bold text-violet-300">{kycCompleted ? "TEST MODE · " + (kycPreview.previewBadgeRate===0.005 ? "Premium Partner" : "Partner") : apText("Membership & Loyalty")}</p>
                   </div>
                 </div>
               </section>
