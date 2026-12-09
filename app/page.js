@@ -882,20 +882,21 @@ export default function Home() {
   const kycRequestSeq = useRef(0);
   const kycActionInFlight = useRef(false);
   const kycEligible = !!kycPreview?.eligible;
+  const kycTest = kycPreview?.test === true;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
   const kycStages = kycPreview?.stages || [];
   const kycSeconds = Math.max(0, Math.ceil((Date.parse(kycPreview?.expiresAt || '') - kycClock - kycClockOffset) / 1000) || 0);
   const kycActive = kycEligible && !!kycPreview?.acceptedAt && !kycCompleted && kycSeconds > 0;
   const kycCurrent = Math.floor(kycStages.length / 2);
   const kycVP = Number(kycPreview?.verifiedPoints || 0);
-  const kycMiningBalance = Number(kycPreview?.testBalance || 0);
+  const kycMiningBalance = Number(kycTest ? kycPreview?.testBalance || 0 : kycPreview?.miningBalance ?? balance ?? 0);
   const kycSpeedSeconds = Math.max(0, Math.ceil((Date.parse(kycPreview?.speedUntil || '') - kycClock - kycClockOffset)/1000)||0);
   const kycFirstTerm = kycCompleted && Date.parse(kycPreview?.firstSpeedEndsAt || '') > kycClock+kycClockOffset;
   const kycSpeedStage = Number(kycPreview?.speedStage || 0);
   const kycSpeedActive = kycCompleted && kycSpeedSeconds>0 && kycSpeedStage>=5;
   const kycSpeedRates = [0,0,0,0,0.006,0.007,0.008,0.010,0.030,0.040,0.050,0.060];
   const kycSpeedPrice = stage => (stage-4)*10;
-  const kycCharge = stage => !kycFirstTerm && kycSpeedActive && stage>kycSpeedStage ? kycSpeedPrice(stage)-kycSpeedPrice(kycSpeedStage) : kycSpeedPrice(stage);
+  const kycCharge = stage => !kycTest ? (kycPreview?.quotes?.[stage] ?? kycSpeedPrice(stage)) : !kycFirstTerm && kycSpeedActive && stage>kycSpeedStage ? kycSpeedPrice(stage)-kycSpeedPrice(kycSpeedStage) : kycSpeedPrice(stage);
   const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
@@ -905,12 +906,31 @@ export default function Home() {
     const seq=++kycRequestSeq.current;
     setKycBusy(true); setKycError('');
     try {
-      const response = await fetch('/api/kyc-preview', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({initData, action, stage}), cache:'no-store' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Preview unavailable');
+      const request = async (url,body) => {
+        const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,...body}),cache:'no-store'});
+        const result=await response.json();
+        if(!response.ok)throw new Error(result.error||'Membership unavailable');
+        return result;
+      };
+      let data;
+      if(action==='stage' && !kycTest && stage>=5){
+        const telegram=window.Telegram?.WebApp;
+        if(typeof telegram?.openInvoice!=='function')throw new Error('Open APXN inside Telegram to pay.');
+        const invoice=await request('/api/stars/kyc/invoice',{stage});
+        if(!invoice.success||typeof invoice.invoiceLink!=='string')throw new Error('Invoice unavailable');
+        telegram.openInvoice(invoice.invoiceLink,()=>{setTimeout(()=>void kycAction('status'),500);});
+        return;
+      }
+      if(action==='status' && !kycTest){
+        data=await request('/api/kyc-preview',{action:'status'});
+        if(!data?.eligible)data=await request('/api/kyc-membership',{action:'status'});
+      } else {
+        data=await request(kycTest?'/api/kyc-preview':'/api/kyc-membership',{action,stage});
+      }
       if(seq!==kycRequestSeq.current) return;
       const t = Date.now();
       setKycPreview(data); setKycClock(t);
+      if(data.test===false && action==='stage' && Number.isFinite(Number(data.miningBalance))) setBalance(Number(data.miningBalance));
       if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
     } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
     finally { kycActionInFlight.current=false; if(seq===kycRequestSeq.current) setKycBusy(false); }
@@ -1014,13 +1034,13 @@ export default function Home() {
     if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || activeTab === 'friends' || showProfile)) void kycAction();
   },[isDataLoaded,userId,activeTab,showProfile]);
   useEffect(()=>{
-    if(!kycEligible || !isDataLoaded || !userId || userId==='test_user') return;
+    if((!kycEligible && activeTab!=='boosts') || !isDataLoaded || !userId || userId==='test_user') return;
     const refresh=()=>{if(document.visibilityState==='visible') void kycAction('status');};
-    const timer=setInterval(refresh,15000);
+    const timer=setInterval(refresh,kycEligible?15000:60000);
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
     return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
-  },[kycEligible,isDataLoaded,userId]);
+  },[kycEligible,isDataLoaded,userId,activeTab]);
   useEffect(()=>{if(kycPreview?.badgeActive===false){setShowAirdropClaim(false);setHasEarlyAccessBadge(false);}},[kycPreview?.badgeActive]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
@@ -4844,10 +4864,10 @@ export default function Home() {
                   <div className="mb-3 flex flex-wrap justify-center gap-1.5">
                     <span className="rounded-full border border-green-400/80 bg-green-950/60 px-2 py-1 text-[9px] font-bold text-green-200">✓ MEMBERSHIP COMPLETED</span>
                     {kycPreview.previewBadgeRate===0.005 && <span className="rounded-full border border-cyan-400/80 bg-cyan-950/60 px-2 py-1 text-[9px] font-bold text-cyan-200">✓ BADGE ACTIVE</span>}
-                    <span className="rounded-full border border-yellow-400/60 px-2 py-1 text-[9px] font-bold text-yellow-200">TEST MODE</span>
+                    {kycTest && <span className="rounded-full border border-yellow-400/60 px-2 py-1 text-[9px] font-bold text-yellow-200">TEST MODE</span>}
                   </div>
                   <div className="min-w-0 border-t border-white/10 pt-3">
-                    <p className="text-[10px] font-black tracking-widest text-blue-200">TEST MINING BALANCE</p>
+                    <p className="text-[10px] font-black tracking-widest text-blue-200">{kycTest?"TEST MINING BALANCE":"MINING BALANCE"}</p>
                     <p className="mt-1 break-all text-[clamp(1.25rem,5vw,1.9rem)] font-black leading-tight text-white tabular-nums">{kycMiningBalance.toLocaleString('en-US',{minimumFractionDigits:4,maximumFractionDigits:4})}</p>
                     <p className="mt-1 text-xs font-black tracking-widest text-yellow-300">APXN POINTS</p>
                   </div>
@@ -4863,7 +4883,7 @@ export default function Home() {
                         <p className="mt-2 text-xs font-bold text-yellow-200">Q2 2027 · Roadmap</p>
                         <div className="mt-3 space-y-2 text-xs" aria-live="polite">
                           <p className={kycBusy?'text-slate-300':kycPreview.previewBadgeRate===0.005?'text-emerald-300':'text-amber-300'}>{kycBusy?'Checking badge…':kycError?'Badge status could not be refreshed.':kycPreview.previewBadgeRate===0.005?'✓ Early Access Badge: Active':'✕ Early Access Badge: Not active'}</p>
-                          <p className="text-emerald-300">✓ Membership &amp; Loyalty: Completed (test)</p>
+                          <p className="text-emerald-300">✓ Membership &amp; Loyalty: Completed {kycTest?"(test)":""}</p>
                           <p className={bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified?'text-emerald-300':'text-amber-300'}>{bscWalletLoading?'Checking BSC wallet…':!bscWalletLoaded?'Wallet status unavailable. Please retry.':!savedBscWallet?'✕ BSC Wallet: Not registered':walletVerified?'✓ BSC Wallet: Verified by APXN':'✕ BSC Wallet: Not verified'}</p>
                           {bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified && <p className="text-[10px] text-slate-400">APXN verification confirms address registration, not proof of wallet ownership.</p>}
                           {bscWalletLoaded && !bscWalletLoading && (!savedBscWallet || !walletVerified) && <button type="button" onClick={()=>{setShowAirdropClaim(false);document.getElementById('apxn-bsc-address')?.scrollIntoView({behavior:'smooth',block:'center'});}} className="text-xs font-bold text-cyan-300 underline">Manage BSC wallet</button>}
@@ -4873,13 +4893,14 @@ export default function Home() {
                           <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-white">Airdrop {n}</span><span className="text-sm font-black text-yellow-300">100 APXN</span></div>
                           <button type="button" disabled className="mt-2 w-full cursor-not-allowed rounded-lg border border-slate-600 bg-slate-800 py-2 text-[10px] font-bold text-slate-300">🔒 CLAIM · Q2 2027</button>
                         </div>)}
-                        <p className="mt-3 text-[10px] leading-relaxed text-slate-300">Both claims are planned for April–June 2027, subject to the official roadmap and eligibility rules. Exact dates will be announced. Claims are not open. TEST MODE — no tokens are credited or transferred.</p>
+                        <p className="mt-3 text-[10px] leading-relaxed text-slate-300">Both claims are planned for April–June 2027, subject to the official roadmap and eligibility rules. Exact dates will be announced. Claims are not open. No tokens are credited or transferred.</p>
                       </div>}
                     </div>
                     <div className="flex items-center gap-3 rounded-xl border border-cyan-400 bg-cyan-950/35 p-2.5 shadow-[0_0_9px_rgba(34,211,238,.3)]"><span className="text-2xl" aria-hidden="true">📈</span><div><p className="text-[9px] font-bold text-cyan-100">TARGET CEX LISTING PRICE</p><p className="text-lg font-black text-yellow-300">$0.30 / APXN</p></div></div>
                     <div className="flex items-center gap-3 rounded-xl border border-yellow-300 bg-yellow-950/35 p-2.5 shadow-[0_0_9px_rgba(250,204,21,.3)]"><span className="text-2xl" aria-hidden="true">🪙</span><div><p className="text-[9px] font-bold text-yellow-100">AIRDROP TARGET VALUE</p><p className="text-lg font-black text-yellow-300">$60 USD</p></div></div>
-                    <p className="text-[9px] leading-relaxed text-slate-300">Illustrative target only. Airdrop subject to eligibility; listing, price and value are not guaranteed. No tokens credited in test mode.</p>
+                    <p className="text-[9px] leading-relaxed text-slate-300">Illustrative target only. Airdrop subject to eligibility; listing, price and value are not guaranteed. No tokens credited until claims open.</p>
                   </div>}
+                  {!kycTest && !kycPreview.badgeActive && kycPreview.airdrop1Reserved && <div className="mt-3 rounded-xl border border-fuchsia-400 bg-fuchsia-950/35 p-3"><p className="text-xs font-bold text-fuchsia-100">AIRDROP 1 · RESERVED</p><p className="text-lg font-black text-yellow-300">100 APXN</p><p className="text-xs text-slate-300">Subject to eligibility · Claims planned Q2 2027</p><button disabled className="mt-2 w-full rounded-lg bg-slate-800 py-2 text-xs text-slate-300">🔒 CLAIM</button></div>}
                   <p className="mt-3 text-right text-lg font-black italic text-white">APXN</p>
                 </div>
               </div>
@@ -4945,7 +4966,7 @@ export default function Home() {
 
                     {/* Actual mining balance. */}
                     <div className="relative z-10 mt-2 min-w-0">
-                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{kycCompleted ? "TEST MINING BALANCE" : apText("MINING BALANCE")}</p>
+                      <p className="text-[9px] font-extrabold tracking-[0.18em] text-blue-100/75">{kycCompleted && kycTest ? "TEST MINING BALANCE" : apText("MINING BALANCE")}</p>
                       <p className="mt-1 break-all text-[clamp(1.25rem,5.5vw,1.9rem)] font-black leading-tight tracking-tight text-white [font-variant-numeric:tabular-nums]">
                         {Number(kycCompleted ? kycMiningBalance : balance || 0).toLocaleString('en-US', {
                           minimumFractionDigits: 4,
@@ -4981,7 +5002,7 @@ export default function Home() {
                   <div className="min-w-0">
                     <h3 className="text-[11px] font-black tracking-[0.13em] text-slate-300 sm:text-sm">{apText("VERIFIED APXN POINTS")}</h3>
                     <p className="mt-1 text-2xl font-black text-white">{kycCompleted ? kycFmt(kycVP) : apText("Locked")}</p>
-                    <p className="mt-1 text-sm font-bold text-violet-300">{kycCompleted ? "TEST MODE · " + (kycPreview.previewBadgeRate===0.005 ? "Premium Partner" : "Partner") : apText("Membership & Loyalty")}</p>
+                    <p className="mt-1 text-sm font-bold text-violet-300">{kycCompleted ? (kycTest?"TEST MODE · ":"") + (kycPreview.previewBadgeRate===0.005 ? "Premium Partner" : "Partner") : apText("Membership & Loyalty")}</p>
                   </div>
                 </div>
               </section>
@@ -5010,7 +5031,7 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">{apText("Levels based on verified APXN Points")}{kycCompleted ? " · TEST MODE" : ""}</p>
+                <p className="mt-4 text-center text-xs leading-relaxed text-slate-400 sm:text-sm">{apText("Levels based on verified APXN Points")}{kycCompleted && kycTest ? " · TEST MODE" : ""}</p>
               </section>
               <section className="mt-4 rounded-[25px] border border-indigo-400/45 bg-gradient-to-br from-[#10234c] to-[#171039] p-4 sm:p-5"
                 aria-label={apText("BSC Wallet Address")}>
@@ -5185,9 +5206,9 @@ export default function Home() {
       {activeTab === 'mine' && (
         <div className="flex-1 w-full flex flex-col items-center px-6">
           <div className="w-full text-center mt-2">
-            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{kycCompleted ? "TEST MINING BALANCE" : apText("Total Points")}</h1>
+            <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{kycCompleted && kycTest ? "TEST MINING BALANCE" : apText("Total Points")}</h1>
             <h2 className="text-4xl font-bold text-white">
-              {(kycCompleted ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
+              {(kycCompleted && kycTest ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
             </h2>
           </div>
 
@@ -5206,7 +5227,7 @@ export default function Home() {
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex justify-between items-center">
                <div className="flex flex-col">
                  <span className="text-gray-400 text-sm font-medium" data-apxn-mining-speed>{apText("TOTAL MINING SPEED")}</span>
-                 {kycCompleted && <span className="text-[10px] text-emerald-300 font-bold">KYC +{(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0).toFixed(5)} APXN/sec · TEST</span>}
+                 {kycCompleted && <span className="text-[10px] text-emerald-300 font-bold">KYC +{(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0).toFixed(5)} APXN/sec {kycTest?"· TEST":""}</span>}
                  {activeFriendsCount > 0 && <span className="text-[9px] text-green-400">{apText("Includes +5% per active friend")}</span>}
                  {isMiningBoostActive && (
                    <span className="text-[9px] text-fuchsia-400 font-bold">{apText("⚡ x3 base speed active")}</span>
@@ -5230,9 +5251,9 @@ export default function Home() {
                      ? activeStarsBoostRate
                      : 0)
                  ).toFixed(5)} APXN/sec</span>
-               {kycCompleted && <div className="text-right shrink-0"><p className="font-semibold text-yellow-400 text-xs">{typeof kycPreview.previewBadgeRate !== "number" ? "Checking…" : "+"+(Number(totalMiningRate || 0)+Number(ambassador.totalRate || 0)+(isStarsBoostActive ? Number(activeStarsBoostRate || 0) : 0)+kycPreview.previewBadgeRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)+" APXN/sec"}</p><p className="text-[9px] text-emerald-300">TEST TOTAL</p></div>}
+               {kycCompleted && <div className="text-right shrink-0"><p className="font-semibold text-yellow-400 text-xs">{typeof kycPreview.previewBadgeRate !== "number" ? "Checking…" : "+"+(Number(totalMiningRate || 0)+Number(ambassador.totalRate || 0)+(isStarsBoostActive ? Number(activeStarsBoostRate || 0) : 0)+kycPreview.previewBadgeRate+(kycSpeedActive ? kycSpeedRates[kycSpeedStage-1] : 0)).toFixed(5)+" APXN/sec"}</p><p className="text-[9px] text-emerald-300">{kycTest?"TEST TOTAL":"TOTAL"}</p></div>}
             </div>
-            {kycCompleted && <p className="text-[10px] text-center text-gray-400">TEST MODE · Real mining and points remain unchanged.</p>}
+            {kycCompleted && kycTest && <p className="text-[10px] text-center text-gray-400">TEST MODE · Real mining and points remain unchanged.</p>}
 
 
             <div className={`rounded-2xl p-4 flex items-center justify-between border ${
@@ -5684,7 +5705,7 @@ export default function Home() {
             {kycCompleted ? <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-center"><p className="text-[10px] text-slate-300">Verified Referrals</p><p className="mt-1 text-xl font-black text-white">{kycFmt(kycPreview.verifiedReferrals || 0)}</p></div>
               <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/45 p-3 text-center"><p className="text-[10px] text-emerald-200">Total Verified Rewards</p><p className="mt-1 break-all text-xl font-black text-emerald-300">+{kycFmt(kycPreview.referralVerifiedRewards || 0)} VP</p></div>
-              <p className="col-span-2 text-center text-[9px] text-yellow-200">TEST MODE · No real rewards credited.</p>
+              {kycTest && <p className="col-span-2 text-center text-[9px] text-yellow-200">TEST MODE · No real rewards credited.</p>}
             </div> : <p className="mt-3 rounded-lg border border-slate-600 bg-slate-900/70 p-2 text-center text-xs font-bold text-slate-300">🔒 {kycEligible ? 'Complete KYC to unlock' : 'Opening January 1, 2027'}</p>}
           </section>
           <div className="mt-8 w-full flex flex-col gap-3 pb-8">
@@ -5717,17 +5738,17 @@ export default function Home() {
 {kycEligible && (
   <section className="mt-2 mb-6 rounded-xl border border-blue-500 p-4 text-white bg-slate-900">
     <h2 className="font-bold text-blue-300">KYC — APXN Membership &amp; Loyalty</h2>
-    <p className="text-xs text-yellow-300">TEST MODE · No real points, Stars or rewards are changed.</p>
+    {kycTest && <p className="text-xs text-yellow-300">TEST MODE · No real points, Stars or rewards are changed.</p>}
     {!kycPreview.acceptedAt && <button disabled={kycBusy} onClick={() => kycAction('accept')} className="mt-3 w-full bg-blue-600 rounded p-3">Accept Invitation</button>}
-    {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>Test balance: {kycFmt(kycPreview.testBalance)} · Simulated Stars: {kycPreview.simulatedStars}</p></>}
+    {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>{kycTest?"Test balance":"Mining balance"}: {kycFmt(kycMiningBalance)} {kycTest && <>· Simulated Stars: {kycPreview.simulatedStars}</>}</p></>}
     {kycPreview.acceptedAt && !kycActive && !kycCompleted && <p>Invitation expired.</p>}
-    {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.badgeActive?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.conversionPercent ?? 20}% converted: {kycFmt(kycPreview.convertedPoints)}</p><p>Test verified balance: {kycFmt(kycVP)}</p><p>Test mining balance: {kycFmt(kycPreview.testBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
+    {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.badgeActive?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.conversionPercent ?? 20}% converted: {kycFmt(kycPreview.convertedPoints)}</p><p>{kycTest?"Test verified balance":"Verified balance"}: {kycFmt(kycVP)}</p><p>{kycTest?"Test mining balance":"Mining balance"}: {kycFmt(kycMiningBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
     {kycCompleted && <div className="mt-3 rounded-lg border border-green-500/40 bg-green-950/30 p-3">
-      <h3 className="font-bold text-green-300">KYC Speed · TEST MODE</h3>
+      <h3 className="font-bold text-green-300">KYC Speed {kycTest?"· TEST MODE":""}</h3>
       <p className="text-lg font-bold">+{kycSpeedActive ? kycSpeedRates[kycSpeedStage-1].toFixed(3) : "0.000"} APXN/s</p>
       <p className="text-xs">{kycFirstTerm ? "Initial 30-day period" : "Weekly speed · 7 days"}</p>
       <p className="font-mono">{Math.floor(kycSpeedSeconds/86400)}d {Math.floor(kycSpeedSeconds%86400/3600)}h {Math.floor(kycSpeedSeconds%3600/60)}m {kycSpeedSeconds%60}s</p>
-      <p className="text-xs">Last simulated charge: {kycPreview.lastSpeedCharge || 0} ⭐</p>
+      {kycTest && <p className="text-xs">Last simulated charge: {kycPreview.lastSpeedCharge || 0} ⭐</p>}
     </div>}
     {kycError && <p role="alert" className="text-red-300">{kycError}</p>}
   </section>
@@ -5799,7 +5820,7 @@ export default function Home() {
                 {level.items.map((item, idx) => {
                   const stageId=index*4+idx+1;
                   const done=kycStages.includes(stageId);
-                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)) && !(kycCompleted && !kycFirstTerm && kycSpeedActive && stageId<kycSpeedStage));
+                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycTest ? kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)) && !(kycCompleted && !kycFirstTerm && kycSpeedActive && stageId<kycSpeedStage) : kycEligible && Number.isInteger(kycPreview?.quotes?.[stageId]));
                   return <div
                     key={idx}
                     className={`relative bg-slate-900 border rounded-xl p-3 overflow-hidden transition-all shadow-md ${done ? "border-green-500" : enabled ? "border-blue-500" : "border-slate-800 grayscale opacity-75"}`}
@@ -5811,10 +5832,10 @@ export default function Home() {
 
                       <button
                         disabled={!enabled}
-                        onClick={() => { if(index>0 && kycCompleted && !window.confirm("Simulate payment of "+kycCharge(stageId)+" Stars?")) return; void kycAction("stage", stageId); }}
+                        onClick={() => { if(kycTest && index>0 && kycCompleted && !window.confirm("Simulate payment of "+kycCharge(stageId)+" Stars?")) return; void kycAction("stage", stageId); }}
                         className={`mt-3 w-full py-2 rounded-lg text-xs font-bold border ${done ? "bg-green-900 text-green-200 border-green-600" : enabled ? "bg-blue-600 text-white border-blue-400" : "bg-slate-800 text-gray-400 border-slate-700 cursor-not-allowed"}`}
                       >
-                        {done && index===0 ? "✓ Done" : <>{kycCompleted && index>0 ? kycCharge(stageId) : item.price} {apText(level.currency)}{kycEligible && index>0 ? " (test)" : ""}</>}
+                        {done && index===0 ? "✓ Done" : <>{index>0 && kycEligible ? kycCharge(stageId) : item.price} {apText(level.currency)}{kycTest && index>0 ? " (test)" : ""}</>}
                       </button>
                     </div>
                   </div>
