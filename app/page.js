@@ -873,6 +873,7 @@ export default function Home() {
 
   // APXN Profile is isolated from mining, tasks, ads and payment state.
   const [showProfile, setShowProfile] = useState(false);
+  const [showAirdropClaim, setShowAirdropClaim] = useState(false);
   const [kycPreview, setKycPreview] = useState(null);
   const [kycBusy, setKycBusy] = useState(false);
   const [kycError, setKycError] = useState('');
@@ -1346,6 +1347,7 @@ export default function Home() {
   };
 
   const handleOpenProfile = async () => {
+    setShowAirdropClaim(false);
     setShowProfile(true);
     void loadBscWallet();
 
@@ -4839,7 +4841,30 @@ export default function Home() {
                     <p className="mt-1 text-xs font-black tracking-widest text-yellow-300">APXN POINTS</p>
                   </div>
                   {kycPreview.previewBadgeRate===0.005 && <div className="mt-4 space-y-2">
-                    <div className="flex items-center gap-3 rounded-xl border border-fuchsia-400 bg-fuchsia-950/35 p-2.5 shadow-[0_0_9px_rgba(217,70,239,.35)]"><span className="text-2xl" aria-hidden="true">🪂</span><div><p className="text-[9px] font-bold text-fuchsia-100">POTENTIAL AIRDROP · ELIGIBILITY REQUIRED</p><p className="text-lg font-black text-yellow-300">200 APXN</p></div></div>
+                    <div className="rounded-xl border border-fuchsia-400 bg-fuchsia-950/35 p-2.5 shadow-[0_0_9px_rgba(217,70,239,.35)]">
+                      <div className="flex items-center gap-2">
+                        <span className="text-2xl" aria-hidden="true">🪂</span>
+                        <div className="min-w-0 flex-1"><p className="text-[9px] font-bold text-fuchsia-100">POTENTIAL AIRDROP · ELIGIBILITY REQUIRED</p><p className="text-lg font-black text-yellow-300">200 APXN</p></div>
+                        <button type="button" aria-expanded={showAirdropClaim} aria-controls="apxn-airdrop-claim-panel" onClick={()=>{setShowAirdropClaim(v=>!v);if(!showAirdropClaim){void loadBscWallet();void kycAction('status');}}} className="shrink-0 rounded-lg bg-gradient-to-r from-fuchsia-600 to-violet-600 px-3 py-2 text-xs font-black text-white shadow-[0_0_10px_rgba(217,70,239,.4)]">CLAIM</button>
+                      </div>
+                      {showAirdropClaim && <div id="apxn-airdrop-claim-panel" className="mt-3 rounded-xl border border-fuchsia-300/35 bg-slate-950/65 p-3" role="region" aria-label="APXN Airdrop Claim">
+                        <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-black text-white">APXN AIRDROP CLAIM</h3><button type="button" onClick={()=>setShowAirdropClaim(false)} aria-label="Close claim information" className="rounded-md border border-white/20 px-2 py-1 text-xs text-white">✕</button></div>
+                        <p className="mt-2 text-xs font-bold text-yellow-200">Q2 2027 · Roadmap</p>
+                        <div className="mt-3 space-y-2 text-xs" aria-live="polite">
+                          <p className={kycBusy?'text-slate-300':kycPreview.previewBadgeRate===0.005?'text-emerald-300':'text-amber-300'}>{kycBusy?'Checking badge…':kycError?'Badge status could not be refreshed.':kycPreview.previewBadgeRate===0.005?'✓ Early Access Badge: Active':'✕ Early Access Badge: Not active'}</p>
+                          <p className="text-emerald-300">✓ Membership &amp; Loyalty: Completed (test)</p>
+                          <p className={bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified?'text-emerald-300':'text-amber-300'}>{bscWalletLoading?'Checking BSC wallet…':!bscWalletLoaded?'Wallet status unavailable. Please retry.':!savedBscWallet?'✕ BSC Wallet: Not registered':walletVerified?'✓ BSC Wallet: Verified by APXN':'✕ BSC Wallet: Not verified'}</p>
+                          {bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified && <p className="text-[10px] text-slate-400">APXN verification confirms address registration, not proof of wallet ownership.</p>}
+                          {bscWalletLoaded && !bscWalletLoading && (!savedBscWallet || !walletVerified) && <button type="button" onClick={()=>{setShowAirdropClaim(false);document.getElementById('apxn-bsc-address')?.scrollIntoView({behavior:'smooth',block:'center'});}} className="text-xs font-bold text-cyan-300 underline">Manage BSC wallet</button>}
+                          {!bscWalletLoaded && !bscWalletLoading && <button type="button" onClick={()=>void loadBscWallet()} className="text-xs font-bold text-cyan-300 underline">Retry wallet check</button>}
+                        </div>
+                        {[1,2].map(n=><div key={n} className="mt-3 rounded-lg border border-slate-600 bg-slate-900/80 p-2.5">
+                          <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-white">Airdrop {n}</span><span className="text-sm font-black text-yellow-300">100 APXN</span></div>
+                          <button type="button" disabled className="mt-2 w-full cursor-not-allowed rounded-lg border border-slate-600 bg-slate-800 py-2 text-[10px] font-bold text-slate-300">🔒 CLAIM · Q2 2027</button>
+                        </div>)}
+                        <p className="mt-3 text-[10px] leading-relaxed text-slate-300">Both claims are planned for April–June 2027, subject to the official roadmap and eligibility rules. Exact dates will be announced. Claims are not open. TEST MODE — no tokens are credited or transferred.</p>
+                      </div>}
+                    </div>
                     <div className="flex items-center gap-3 rounded-xl border border-cyan-400 bg-cyan-950/35 p-2.5 shadow-[0_0_9px_rgba(34,211,238,.3)]"><span className="text-2xl" aria-hidden="true">📈</span><div><p className="text-[9px] font-bold text-cyan-100">TARGET CEX LISTING PRICE</p><p className="text-lg font-black text-yellow-300">$0.30 / APXN</p></div></div>
                     <div className="flex items-center gap-3 rounded-xl border border-yellow-300 bg-yellow-950/35 p-2.5 shadow-[0_0_9px_rgba(250,204,21,.3)]"><span className="text-2xl" aria-hidden="true">🪙</span><div><p className="text-[9px] font-bold text-yellow-100">AIRDROP TARGET VALUE</p><p className="text-lg font-black text-yellow-300">$60 USD</p></div></div>
                     <p className="text-[9px] leading-relaxed text-slate-300">Illustrative target only. Airdrop subject to eligibility; listing, price and value are not guaranteed. No tokens credited in test mode.</p>
