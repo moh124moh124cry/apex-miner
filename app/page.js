@@ -1011,7 +1011,7 @@ export default function Home() {
 
   const [userId, setUserId] = useState(null);
   useEffect(() => {
-    if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || showProfile)) void kycAction();
+    if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || activeTab === 'friends' || showProfile)) void kycAction();
   },[isDataLoaded,userId,activeTab,showProfile]);
   useEffect(()=>{
     if(!kycEligible || !isDataLoaded || !userId || userId==='test_user') return;
@@ -5678,6 +5678,15 @@ export default function Home() {
              <button onClick={handleCopyLink} className="w-full bg-slate-800 py-3 rounded-xl text-gray-300 font-bold active:scale-95 transition-all">{apText("Copy Invite Link")}</button>
           </div>
 
+          <section className="mt-5 rounded-2xl border border-emerald-400/40 bg-gradient-to-br from-emerald-950/70 to-slate-900 p-4 shadow-[0_0_14px_rgba(34,197,94,0.13)]">
+            <h3 className="text-sm font-black tracking-wide text-emerald-300">KYC REFERRAL REWARDS</h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-200">Earn <strong className="text-yellow-300">2,000 Verified APXN Points</strong> for each direct referral who completes Membership &amp; Loyalty, once you have also completed it.</p>
+            {kycCompleted ? <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-center"><p className="text-[10px] text-slate-300">Verified Referrals</p><p className="mt-1 text-xl font-black text-white">{kycFmt(kycPreview.verifiedReferrals || 0)}</p></div>
+              <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/45 p-3 text-center"><p className="text-[10px] text-emerald-200">Total Verified Rewards</p><p className="mt-1 break-all text-xl font-black text-emerald-300">+{kycFmt(kycPreview.referralVerifiedRewards || 0)} VP</p></div>
+              <p className="col-span-2 text-center text-[9px] text-yellow-200">TEST MODE · No real rewards credited.</p>
+            </div> : <p className="mt-3 rounded-lg border border-slate-600 bg-slate-900/70 p-2 text-center text-xs font-bold text-slate-300">🔒 {kycEligible ? 'Complete KYC to unlock' : 'Opening January 1, 2027'}</p>}
+          </section>
           <div className="mt-8 w-full flex flex-col gap-3 pb-8">
             <h3 className="text-white font-bold text-sm border-b border-slate-800 pb-2">{apText("My Referrals (")}{friendsList.length})</h3>
             {friendsList.length === 0 ? (
