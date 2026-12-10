@@ -61,7 +61,7 @@ test('long translated captions keep media and put full translation in a separate
   assert.equal(result[0][0],'sendPhoto'); assert(!result[0][1].caption);
   assert.equal(result[1][1].text,text);
 });
-test('both groups receive one localized album; a failed group alone retries; uncertain sends never repeat', async () => {
+test('all fixed groups receive one localized album without registration; a failed group alone retries; uncertain sends never repeat', async () => {
   let now = fixed;
   const realTime = Date.now, realFetch = globalThis.fetch;
   Date.now = () => now;
@@ -74,17 +74,17 @@ test('both groups receive one localized album; a failed group alone retries; unc
   };
   const scope = () => ({storage:storage(),blockConcurrencyWhile:async fn=>fn()});
   const sends = [], translations = [];
-  let retry = true;
+  let retry = true, registryEntries = [{ id:-99, name:'apexnetworkindia', lang:'English' }];
   const env = { APXN_CHANNEL_RELAY_ON:'true',BOT_TOKEN:'fixture',APXN_TRANSLATE:{run:async(_,args)=>{
-    const english = args.messages[0].content.includes('into English.');
+    const targetLanguage = args.messages[0].content.match(/into (English|Indonesian|Hindi)\./)?.[1];
     const {translation:announcement} = JSON.parse(args.messages[1].content);
-    translations.push(english?'en':'id');
-    return {response:{translation:english?announcement:announcement.replace('Launch','Peluncuran')}};
-  }}, APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:(url)=>url.endsWith('/registry/list') ? Response.json([]) : new Response('ok')})}};
+    translations.push(targetLanguage);
+    return {response:{translation:announcement.replace('Launch', { English:'Launch', Indonesian:'Peluncuran', Hindi:'शुभारंभ' }[targetLanguage])}};
+  }}, APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:(url)=>url.endsWith('/registry/list') ? Response.json(registryEntries) : new Response('ok')})}};
   const http = (body,status=200)=>Response.json(body,{status});
   globalThis.fetch = async (url,options) => {
     const method = url.split('/').at(-1), data = JSON.parse(options.body);
-    if (method === 'getChat') return http({ok:true,result:{id:data.chat_id.endsWith('indonesia')?-31:-32,type:'supergroup',username:data.chat_id.slice(1)}});
+    if (method === 'getChat') return http({ok:true,result:{id:{'@apexnetworkindonesia':-31,'@apexnetworknigeria':-32,'@apexnetworkindia':-33}[data.chat_id],type:'supergroup',username:data.chat_id.slice(1)}});
     sends.push({method, data});
     if (data.chat_id === -32 && retry) { retry = false; return http({ok:false,error_code:429,parameters:{retry_after:10}},429); }
     return http({ok:true,result:[]});
@@ -96,15 +96,18 @@ test('both groups receive one localized album; a failed group alone retries; unc
     const second = normalizePost(post(3,{photo:[{file_id:'bb'}],media_group_id:'8'}));
     await enqueue(obj,second); await enqueue(obj,first); await enqueue(obj,first);
     now += 1000; await obj.alarm(); assert.equal(sends.length,0);
-    now += 4000; await obj.alarm(); assert.equal(sends.length,2);
+    now += 4000; await obj.alarm(); assert.equal(sends.length,3);
     assert.equal(sends[0].data.media[0].media,'aa');
     assert.equal(sends[0].data.media[0].caption,'Peluncuran APXN 25!');
     assert.equal(sends[1].data.media[0].caption,'Launch APXN 25!');
+    assert.equal(sends[2].data.media[0].media,'aa');
+    assert.equal(sends[2].data.media[0].caption,'शुभारंभ APXN 25!');
     now += 11000; await obj.alarm();
-    await enqueue(obj,first); assert.equal(sends.length,3);
-    assert.deepEqual(sends.map(s=>s.data.chat_id),[-31,-32,-32]);
-    assert.deepEqual(translations,['id','en']);
+    await enqueue(obj,first); assert.equal(sends.length,4);
+    assert.deepEqual(sends.map(s=>s.data.chat_id),[-31,-32,-33,-32]);
+    assert.deepEqual(translations,['Indonesian','English','Hindi']);
 
+    registryEntries = [];
     const another = new APXNChannelRelay(scope(),env);
     const f = globalThis.fetch;
     globalThis.fetch = async (url,opts) => {
@@ -119,6 +122,7 @@ test('both groups receive one localized album; a failed group alone retries; unc
     now += 30000; await enqueue(another, normalizePost(post(4,{photo:[{file_id:'c'}]})));
     assert.equal(sends.filter(s=>s.method==='uncertain').length,1);
     assert.equal(sends.filter(s=>s.method==='sendPhoto' && s.data.chat_id===-32).length,1);
+    assert.equal(sends.filter(s=>s.method==='sendPhoto' && s.data.chat_id===-33).length,1);
   } finally { Date.now = realTime; globalThis.fetch = realFetch; }
 });
 
@@ -146,7 +150,7 @@ test('registered communities persist and can be removed', async () => {
 test('registration requires a verified source-channel admin and bot admin membership',async()=>{
   const realFetch=globalThis.fetch, calls=[];
   let authorized=false;
-  const group={id:-123,type:'supergroup',username:'ApexNetworkIndia'};
+  const group={id:-123,type:'supergroup',username:'ApexNetworkPakistan'};
   const env={APXN_CHANNEL_RELAY_ON:'true',TELEGRAM_WEBHOOK_SECRET:'test-secret',BOT_TOKEN:'fixture',
     APXN_CHANNEL_RELAY:{idFromName:n=>n,get:()=>({fetch:async(url,opts)=>{calls.push([url,JSON.parse(opts.body)]);return new Response('ok');}})}};
   globalThis.fetch=async(url,opts)=>{
@@ -162,7 +166,7 @@ test('registration requires a verified source-channel admin and bot admin member
     authorized=true;
     await handleChannelRelay(req(update),env,fixed);
     assert.equal(calls.length,1);
-    assert.deepEqual(calls[0][1],{id:-123,name:'apexnetworkindia',lang:'Hindi'});
+    assert.deepEqual(calls[0][1],{id:-123,name:'apexnetworkpakistan',lang:'Urdu'});
     await handleChannelRelay(req({my_chat_member:{...update.my_chat_member,new_chat_member:{status:'left'}}}),env,fixed);
     assert.match(calls[1][0],/registry\/remove$/);
   } finally {globalThis.fetch=realFetch;}
