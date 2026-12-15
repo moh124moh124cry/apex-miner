@@ -1290,7 +1290,7 @@ export default function Home() {
       setTop20Users(Array.isArray(data.users) ? data.users : []);
       setTop20Month(data.month || '');
     } catch (error) {
-      setTop20Error(error.message || 'Cannot load Top 20');
+      setTop20Error(error.message || 'Leaderboard unavailable');
     } finally {
       setTop20Loading(false);
     }
@@ -5097,17 +5097,17 @@ export default function Home() {
             <div className="flex items-center justify-between gap-3">
               <button type="button" onClick={() => setShowTop20(false)}
                 className="rounded-xl border border-blue-400/40 bg-blue-950/40 px-4 py-2 font-bold">←</button>
-              <h2 className="text-lg font-black tracking-wider text-yellow-300">{apText("🏆 TOP 20")}</h2>
+              <h2 className="text-lg font-black tracking-wider text-yellow-300">🏆 TOP 100</h2>
               <span className="text-xs text-slate-400">{top20Month}</span>
             </div>
             <p className="mt-5 text-center text-xs text-slate-400">{apText("Monthly leaderboard • Total APXN Points • Updated once per month")}</p>
-            {top20Loading ? <p className="mt-8 text-center text-slate-300">{apText("Loading Top 20...")}</p> : null}
+            {top20Loading ? <p className="mt-8 text-center text-slate-300">{apText("Loading...")}</p> : null}
             {top20Error ? <p className="mt-8 text-center text-rose-300">{apText(top20Error)}</p> : null}
             {!top20Loading && !top20Error && (
               <div className="mt-6 space-y-2">
                 {top20Users.map((user, index) => (
                   <div key={index} className="flex items-center gap-3 rounded-2xl border border-indigo-400/30 bg-slate-900/70 px-4 py-3">
-                    <span className="w-8 shrink-0 text-center font-black text-yellow-300">#{user.rank}</span>
+                    <span className="w-10 shrink-0 text-center font-black text-yellow-300">#{user.rank}</span>
                     <span className="shrink-0 text-xl" aria-label={user.country ? apFormat("Country: {v0}",[user.country],"Country: {v0}") : apText('Country unknown')}>
                       {top20CountryFlag(user.country)}
                     </span>
@@ -5183,7 +5183,7 @@ export default function Home() {
           <LanguagePicker />
           <button type="button" data-apxn-top20 onClick={() => { setShowTop20(true); void loadTop20(); }}
             className="flex max-w-24 items-center gap-1 whitespace-nowrap rounded-xl border border-yellow-400/50 bg-gradient-to-r from-amber-950/65 to-slate-800 px-3 py-2 text-xs font-black text-yellow-300 shadow-[0_0_16px_rgba(234,179,8,0.15)] active:scale-95">
-            <span>🏆</span><span className="truncate">{apText("TOP 20")}</span>
+            <span>🏆</span><span className="truncate">TOP 100</span>
           </button>
           </div>
         </div>

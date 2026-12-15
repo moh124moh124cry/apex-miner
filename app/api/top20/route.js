@@ -5,6 +5,13 @@ import { validateTelegramInitData } from '../../../lib/telegram-auth';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const TOP_LIMIT = 100;
+const SNAPSHOT_FIELDS = 'month_start, created_at, top20';
+// Only the December snapshot made by the previous 20-place release needs rebuilding.
+// Keep the stored table and column names for compatibility.
+const LEGACY_MONTH = '2026-12-01';
+const LEGACY_CUTOFF = '2026-12-15T23:02:14.000Z';
+
 function reply(body, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -31,21 +38,25 @@ export async function POST(request) {
     const monthStart = currentAlgiersMonth();
     let { data: snapshot, error: snapshotError } = await supabaseAdmin
       .from('apxn_monthly_top20_snapshots')
-      .select('month_start, created_at, top20')
+      .select(SNAPSHOT_FIELDS)
       .eq('month_start', monthStart).maybeSingle();
 
     if (snapshotError) {
-      console.error('Top 20 snapshot read failed', snapshotError.code);
+      console.error('Top 100 snapshot read failed', snapshotError.code);
       return reply({ error: 'Leaderboard unavailable' }, 500);
     }
 
-    if (!snapshot) {
+    const refreshLegacy = snapshot && monthStart === LEGACY_MONTH
+      && Date.parse(snapshot.created_at) < Date.parse(LEGACY_CUTOFF)
+      && Array.isArray(snapshot.top20) && snapshot.top20.length === 20;
+
+    if (!snapshot || refreshLegacy) {
       const { data: users, error: usersError } = await supabaseAdmin
         .from('users').select('first_name, country, balance')
         .order('balance', { ascending: false })
-        .order('telegram_id', { ascending: true }).limit(20);
+        .order('telegram_id', { ascending: true }).limit(TOP_LIMIT);
       if (usersError) {
-        console.error('Top 20 ranking failed', usersError.code);
+        console.error('Top 100 ranking failed', usersError.code);
         return reply({ error: 'Leaderboard unavailable' }, 500);
       }
       const top20 = (users || []).map((user, index) => ({
@@ -56,20 +67,23 @@ export async function POST(request) {
           ? String(user.country).toUpperCase() : '',
         points: Number(user.balance || 0),
       }));
-      const { data: inserted, error: insertError } = await supabaseAdmin
-        .from('apxn_monthly_top20_snapshots')
-        .insert({ month_start: monthStart, top20 })
-        .select('month_start, created_at, top20').single();
-      if (insertError && insertError.code !== '23505') {
-        console.error('Top 20 snapshot save failed', insertError.code);
+      const snapshots = supabaseAdmin.from('apxn_monthly_top20_snapshots');
+      // Match the old timestamp so competing requests cannot overwrite the new snapshot.
+      const save = refreshLegacy
+        ? snapshots.update({ top20, created_at: new Date().toISOString() })
+          .eq('month_start', monthStart).eq('created_at', snapshot.created_at)
+        : snapshots.insert({ month_start: monthStart, top20 });
+      const { data: saved, error: saveError } = await save.select(SNAPSHOT_FIELDS).maybeSingle();
+      if (saveError && saveError.code !== '23505') {
+        console.error('Top 100 snapshot save failed', saveError.code);
         return reply({ error: 'Leaderboard unavailable' }, 500);
       }
-      if (inserted) {
-        snapshot = inserted;
+      if (saved) {
+        snapshot = saved;
       } else {
         const { data: existing, error: existingError } = await supabaseAdmin
           .from('apxn_monthly_top20_snapshots')
-          .select('month_start, created_at, top20')
+          .select(SNAPSHOT_FIELDS)
           .eq('month_start', monthStart).single();
         if (existingError) return reply({ error: 'Leaderboard unavailable' }, 500);
         snapshot = existing;
@@ -82,7 +96,7 @@ export async function POST(request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     const authError = /Telegram|BOT_TOKEN|Expired|signature|init data/i.test(message);
-    if (!authError) console.error('Top 20 request failed', message);
+    if (!authError) console.error('Top 100 request failed', message);
     return reply({ error: authError ? 'Invalid Telegram authentication' : 'Request failed' }, authError ? 401 : 500);
   }
 }
