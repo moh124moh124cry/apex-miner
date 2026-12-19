@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Apex Network (APXN)",
   "short_name": "APXN",
-  "description": "Official Apex Network mobile web app",
+  "description": "Official APXN home-screen shortcut to the Apex Network Telegram Mini App",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
