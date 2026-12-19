@@ -1,4 +1,5 @@
 'use client';
+import {getAPXNAuth,canOpenStarsInvoice,openStarsInvoice,isPwaSession} from '../pwa-client';
 import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
 
 import { useEffect, useState } from 'react';
@@ -14,7 +15,7 @@ function Robot({className=''}) {
   </svg>;
 }
 async function auto7Request(action) {
-  const initData=window.Telegram?.WebApp?.initData;
+  const initData=getAPXNAuth();
   if (!initData) throw new Error('Open Apex Network inside Telegram to continue.');
   const res=await fetch('/api/stars/auto7',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify({action,initData}),cache:'no-store'});
@@ -40,12 +41,11 @@ export default function Auto7Widget() {
     return ()=>{closed=true;clearInterval(timer);document.removeEventListener('keydown',closeOnEscape)};
   },[open]);
   async function buy() {
-    const tg=window.Telegram?.WebApp;
-    if (!tg?.openInvoice) return setMessage('Open in the Telegram app to pay with Stars.');
+    if (!canOpenStarsInvoice()) return setMessage('Open in the Telegram app to pay with Stars.');
     setBusy(true);setMessage('');
     try {
       const {invoiceLink}=await auto7Request('invoice');
-      tg.openInvoice(invoiceLink,async status=>{
+      openStarsInvoice(invoiceLink,async status=>{
         if(status!=='paid' && status!=='pending'){
           setBusy(false);if(status==='failed')setMessage('Payment did not go through.');return;
         }

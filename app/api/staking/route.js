@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,7 +49,7 @@ export async function POST(request) {
       return json({ error: 'Invalid staking action' }, 400);
     }
 
-    const telegram = validateTelegramInitData(initData);
+    const telegram = validateAPXNRequest(request, initData);
     const telegramId = String(telegram.user.id);
 
     if (action === 'status') {

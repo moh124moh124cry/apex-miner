@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,7 +50,7 @@ function walletResult(wallet) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const telegram = validateTelegramInitData(body?.initData);
+    const telegram = validateAPXNRequest(request, body?.initData);
     const telegramId = String(telegram.user.id);
     const action = body?.action || 'load';
 

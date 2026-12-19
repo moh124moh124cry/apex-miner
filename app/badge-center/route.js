@@ -14,7 +14,7 @@
 import { NextResponse } from 'next/server';
 import { APXN_LANGUAGES, APXN_RTL } from '../i18n/locales.js';
 import { supabaseAdmin } from '../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,7 @@ export async function POST(request) {
     if (typeof data?.initData !== 'string' || !data.initData || data.initData.length > 8192) {
       throw new Error('Invalid Telegram data');
     }
-    telegramId = String(validateTelegramInitData(data.initData).user.id);
+    telegramId = String(validateAPXNRequest(request, data.initData).user.id);
   } catch {
     return json({ error: 'Please open this page inside the APXN Telegram Mini App.' }, 401);
   }
@@ -205,9 +205,10 @@ function nice(iso){if(!iso)return 'Not recorded';var d=new Date(iso);return Numb
 function refreshClock(deadline){var ms=Math.max(0,new Date(deadline).getTime()-Date.now());var days=Math.floor(ms/86400000);var hours=Math.floor(ms%86400000/3600000);var minutes=Math.floor(ms%3600000/60000);txt('timer',days+'d '+hours+'h '+minutes+'m remaining');}
 async function load(){
  try{
-  if(!tg||!tg.initData){note.textContent=L('Open this page inside Telegram to view your personal status.');txt('status','Telegram authentication required');return;}
-  tg.ready&&tg.ready();
-  var response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData}),cache:'no-store'});
+  var auth=tg&&tg.initData; if(!auth){var session=await fetch('/api/pwa/session',{cache:'no-store'}).then(r=>r.json());if(session.authenticated)auth='apxn-web-session-v1';}
+  if(!auth){note.textContent=L('Sign in to APXN to view your personal status.');txt('status','Telegram authentication required');return;}
+  if(tg&&tg.initData)tg.ready&&tg.ready();
+  var response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:auth}),cache:'no-store'});
   var result=await response.json();if(!response.ok)throw Error(result.error||'Status unavailable');
   var titles={safe:'🟢 BADGE SAFE',warning:'🟡 7-DAY WARNING',danger:'🔴 48-HOUR DANGER',expired:'🔴 INACTIVITY LIMIT REACHED',upcoming:'🟢 MONITORING STARTS DEC 1','no-badge':'NO GREEN BADGE'};
   document.getElementById('badge-card').className='card '+result.stage;

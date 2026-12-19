@@ -5,7 +5,7 @@
 import { NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { supabaseAdmin } from '../../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -64,7 +64,7 @@ export async function POST(request) {
     }
 
     // Reuse the application's existing, verified Telegram HMAC authentication.
-    const telegram = validateTelegramInitData(initData);
+    const telegram = validateAPXNRequest(request, initData);
     const telegramId = String(telegram.user.id);
     const links = youtubeLinks();
 

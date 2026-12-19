@@ -1,4 +1,5 @@
 'use client';
+import {getAPXNAuth,canOpenStarsInvoice,openStarsInvoice,isPwaSession} from '../pwa-client';
 import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
 
 
@@ -79,7 +80,7 @@ function countdown(seconds) {
 }
 
 function getInitData() {
-  return window.Telegram?.WebApp?.initData || '';
+  return getAPXNAuth() || '';
 }
 
 async function stakingRequest(action) {
