@@ -3,7 +3,7 @@
   "name": "Apex Network (APXN)",
   "short_name": "APXN",
   "description": "Official APXN home-screen shortcut to the Apex Network Telegram Mini App",
-  "start_url": "/",
+  "start_url": "/?launch=app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#080e24",
