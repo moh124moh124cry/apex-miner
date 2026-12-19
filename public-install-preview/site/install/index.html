@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080e24">
+<meta name="description" content="Install the official Apex Network APXN web app and help test the beta installation experience.">
+<meta name="robots" content="noindex,follow">
+<title>APXN Beta | Official App Installation</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/apxn-icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/apxn-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+<header><a href="https://apxn.network" class="brand"><img src="/apxn-icon-192.png" alt="" width="33" height="33"> <span>APEX NETWORK</span></a><button type="button" id="language" aria-label="Change language">العربية</button></header>
+<section class="intro">
+<div class="logo"><img src="/apxn-icon-192.png" alt="APXN" width="112" height="112"></div>
+<div class="pill"><span></span><span data-t="beta">PUBLIC BETA · INSTALLATION TEST</span></div>
+<h1>APXN <span>Mobile App</span></h1>
+<p data-t="intro">Install the official APXN web app directly on your home screen.</p>
+<button id="install" class="primary" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg><span data-t="install">Install APXN</span></button>
+<p id="install-status" role="status" aria-live="polite" hidden></p>
+<div id="help" hidden><h2 data-t="how">Install on your phone</h2><p data-t="android">Android: Chrome menu → Install app.</p><p data-t="ios">iPhone: Safari share menu → Add to Home Screen.</p></div>
+<div class="secure"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/></svg><span data-t="safe">Official APXN domain · Encrypted HTTPS · No APK required.</span></div>
+</section>
+<section class="card" aria-labelledby="status-heading">
+<h2 id="status-heading" data-t="testing">What is available in beta?</h2>
+<div class="item"><span data-t="installing">App installation</span><span class="ready" data-t="available">Available</span></div>
+<div class="item"><span data-t="login">Telegram sign-in &amp; mining</span><span class="pending" data-t="testingStatus">In testing</span></div>
+<div class="item"><span data-t="payments">Telegram Stars payments</span><span class="pending" data-t="off">Disabled</span></div>
+<p class="note" data-t="note">This preview does not request account details, access your balance, or accept payments. Your current APXN Telegram Mini App is not affected.</p>
+<a class="secondary" href="https://t.me/ApxMinerBot/app" rel="noopener noreferrer"><span data-t="telegram">Continue using APXN on Telegram</span><span aria-hidden="true">↗</span></a>
+</section>
+<footer><a href="https://apxn.network">apxn.network</a><span>•</span><a href="https://t.me/ApexMiner_Official" data-t="updates">Official updates</a></footer>
+</main>
+</body>
+</html>

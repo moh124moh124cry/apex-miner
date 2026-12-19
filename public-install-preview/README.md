@@ -1,0 +1,4 @@
+# APXN public installation preview
+Live target: https://app.apxn.network/ (Cloudflare Worker apxn-pwa-beta, static assets only).
+This isolated phase intentionally has no login endpoints, database access, account storage, mining operations or payment processing. Existing Telegram Mini App and website backend are not modified by this worker. Install via Chrome or Safari; the launcher identity and icons match the proposed future PWA. `npm exec -- wrangler deploy --config public-install-preview/wrangler.jsonc` from the parent project deploys this independent static preview only. Do not deploy the parent live miner configuration when updating the preview.
+After verified independent OAuth and Stars tests, replace the static preview at the same origin, preserve the root manifest ID and clear the old public preview cache on service-worker activation. The public preview does not request or accept private account information.

@@ -1,0 +1,15 @@
+{
+  "name": "apxn-pwa-beta",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "routes": [
+    {
+      "pattern": "app.apxn.network",
+      "custom_domain": true
+    }
+  ]
+}
