@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -193,7 +193,7 @@ export async function POST(request) {
     }
 
     const telegram =
-      validateTelegramInitData(
+      validateAPXNRequest(request, 
         initData
       );
 

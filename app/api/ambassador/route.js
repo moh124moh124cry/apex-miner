@@ -4,7 +4,7 @@
 // worker/apxn-photo.js (called by worker/index.js before this route).
 // This route handles name verification and reads the authoritative balance.
 import { NextResponse } from 'next/server';
-import { validateTelegramInitData } from '../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../lib/pwa-session.js';
 import { refreshAmbassador } from '../../../lib/apxn-ambassador';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 
@@ -24,7 +24,7 @@ export async function POST(request) {
     if (typeof initData !== 'string' || !initData || initData.length > 8192) {
       return response({ error: 'Invalid Telegram authentication' }, 401);
     }
-    id = String(validateTelegramInitData(initData).user.id);
+    id = String(validateAPXNRequest(request, initData).user.id);
     verifyName = body.activate === true;
   } catch {
     return response({ error: 'Invalid Telegram authentication' }, 401);

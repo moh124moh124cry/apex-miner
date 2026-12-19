@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../lib/pwa-session.js';
 import { refreshAmbassador } from '../../../../lib/apxn-ambassador';
 
 export const runtime = 'nodejs';
@@ -63,7 +63,7 @@ export async function POST(
 
     // Authenticate the real Telegram Mini App user.
     const telegram =
-      validateTelegramInitData(
+      validateAPXNRequest(request, 
         initData
       );
 

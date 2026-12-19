@@ -1,4 +1,5 @@
 'use client';
+import {getAPXNAuth,canOpenStarsInvoice,openStarsInvoice,isPwaSession} from '../pwa-client';
 import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
 
 
@@ -22,7 +23,7 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
   callback.current = onBalance;
   const load = async (activate = false, activatePhoto = false) => {
     if (!userId || !isDataLoaded || inFlight.current) return;
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = getAPXNAuth();
     if (!initData) return;
     inFlight.current = true;
     if (activate || activatePhoto) { setBusy(true); setMessage(''); setPhotoMessage(''); }
