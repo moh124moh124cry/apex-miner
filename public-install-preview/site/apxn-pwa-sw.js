@@ -1,5 +1,5 @@
 // Official Telegram shortcut: no account data or API responses are fetched or cached.
-const CACHE='apxn-beta-public-v4';
+const CACHE='apxn-beta-public-v5';
 const PUBLIC=['/','/app.css','/app.js','/manifest.webmanifest','/apxn-icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{await (await caches.open(CACHE)).addAll(PUBLIC);await self.skipWaiting();})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('apxn-beta-public-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
