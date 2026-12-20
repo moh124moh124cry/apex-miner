@@ -5204,6 +5204,19 @@ export default function Home() {
       </div>
 
       {activeTab === 'mine' && (
+        <div className="w-full px-6 mt-1 z-10">
+          <a href="https://apxn.network/#devnet" target="_blank" rel="noopener noreferrer" data-apxn-devnet
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-400/40 bg-gradient-to-r from-sky-950/70 to-indigo-950/70 px-4 py-3 text-sky-200 font-black shadow-[0_0_16px_rgba(56,189,248,0.15)] active:scale-[0.98] transition-transform">
+            <span className="flex items-center gap-2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></svg>
+              <span>APXN Devnet</span>
+            </span>
+            <span className="text-lg" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      )}
+
+      {activeTab === 'mine' && (
         <div className="flex-1 w-full flex flex-col items-center px-6">
           <div className="w-full text-center mt-2">
             <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{kycCompleted && kycTest ? "TEST MINING BALANCE" : apText("Total Points")}</h1>
