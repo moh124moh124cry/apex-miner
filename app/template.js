@@ -1,4 +1,5 @@
 "use client";
+import {getAPXNAuth,canOpenStarsInvoice,openStarsInvoice,isPwaSession} from './pwa-client';
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
 
@@ -77,7 +78,7 @@ function DailyArticleTask() {
   const previousUrl = useRef("");
 
   const loadArticleStatus = useCallback(async (signal) => {
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = getAPXNAuth();
     if (!initData) {
       setLoading(false);
       setNotice("Open APXN inside Telegram to use this task.");
@@ -166,7 +167,7 @@ function DailyArticleTask() {
 
   async function claimArticle() {
     if (claimLock.current || busy || done) return;
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = getAPXNAuth();
     if (!initData) {
       setNotice("Please open APXN inside Telegram.");
       return;
@@ -463,6 +464,7 @@ export default function APXNHomeScreenTemplate({ children }) {
   }, [modalOpen]);
 
   function handleAddToHomeScreen() {
+    if(isPwaSession()){window.location.assign('/install');return;}
     const tg = window.Telegram?.WebApp;
     const supported = typeof tg?.addToHomeScreen === "function" &&
       (typeof tg.isVersionAtLeast !== "function" || tg.isVersionAtLeast("8.0"));

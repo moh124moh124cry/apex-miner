@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { validateTelegramInitData } from '../../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../../lib/pwa-session.js';
 import { newKycStarsPayload, kycStarsRpc, createKycInvoice } from '../../../../../lib/kyc-stars';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -9,7 +9,7 @@ export async function POST(request){
     const body=await request.json();
     if(typeof body?.initData!=='string'||!body.initData||body.initData.length>8192)return reply({error:'Invalid Telegram authentication'},401);
     let id;
-    try{id=String(validateTelegramInitData(body.initData).user.id);}catch{return reply({error:'Invalid Telegram authentication'},401);}
+    try{id=String(validateAPXNRequest(request, body.initData).user.id);}catch{return reply({error:'Invalid Telegram authentication'},401);}
     const stage=body.stage;
     if(!Number.isInteger(stage)||stage<5||stage>12)return reply({error:'Invalid KYC stage'},400);
     const payload=newKycStarsPayload(id);

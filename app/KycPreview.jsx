@@ -1,4 +1,5 @@
 'use client';
+import {getAPXNAuth,canOpenStarsInvoice,openStarsInvoice,isPwaSession} from './pwa-client';
 import {useEffect,useState} from 'react';
 const prices=[5000,10000,15000,20000,10,20,30,40,50,60,70,80];
 const names=['Nano Miner','Micro Rig','Mini Core','Eco Miner','Stellar Rig','Nova Core','Pulsar Miner','Nebula Unit','Apex Quantum','Titan Node','Cyber Miner','Genesis Rig'];
@@ -6,7 +7,7 @@ export default function KycPreview({onEligibility}){
  const [s,setS]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now());
  async function run(action='status',stage=null){
   setBusy(true);setError('');
-  try{const initData=window.Telegram?.WebApp?.initData;if(!initData)return;
+  try{const initData=getAPXNAuth();if(!initData)return;
    const res=await fetch('/api/kyc-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,action,stage}),cache:'no-store'});
    const data=await res.json();if(!res.ok)throw Error(data.error||'Preview unavailable');setS(data);onEligibility?.(!!data.eligible);
   }catch(e){setError(e.message)}finally{setBusy(false)}

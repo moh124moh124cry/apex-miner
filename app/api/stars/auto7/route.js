@@ -1,4 +1,4 @@
-import { validateTelegramInitData } from '../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../lib/pwa-session.js';
 import { auto7Rpc, createAuto7Invoice, newAuto7Payload, AUTO7_PRICE } from '../../../../lib/auto7';
 
 export const runtime='nodejs';
@@ -17,7 +17,7 @@ export async function POST(request) {
   if (!['status','invoice'].includes(data.action)) return reply({error:'Invalid action.'},400);
   let id;
   try {
-    id=String(validateTelegramInitData(data.initData).user.id);
+    id=String(validateAPXNRequest(request, data.initData).user.id);
     if (!/^[1-9][0-9]{0,15}$/.test(id)) throw new Error();
   } catch { return reply({error:'Open APXN inside Telegram and try again.'},401); }
   try {

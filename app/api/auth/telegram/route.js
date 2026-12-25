@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { validateTelegramInitData } from '../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +15,7 @@ export async function POST(request) {
       );
     }
 
-    const telegram = validateTelegramInitData(initData);
+    const telegram = validateAPXNRequest(request, initData);
 
     return NextResponse.json({
       success: true,

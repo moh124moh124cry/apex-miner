@@ -1,4 +1,4 @@
-import { validateTelegramInitData } from '../lib/telegram-auth.js';
+import { validateAPXNRequest } from '../lib/pwa-session.js';
 import { supabaseAdmin } from '../lib/supabase-admin.js';
 import { refreshAmbassador } from '../lib/apxn-ambassador.js';
 import { isCurrentAmbassadorVerification } from '../lib/ambassador-verification-window.mjs';
@@ -230,7 +230,7 @@ export async function photoMiddleware(request,env,ctx,handler) {
   const path=new URL(request.url).pathname;
   if(request.method!=='POST'||!['/api/ambassador','/api/mining/restart','/api/mining/claim'].includes(path))return handler.fetch(request,env,ctx);
   let body,id;
-  try{body=await request.clone().json();id=String(validateTelegramInitData(body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
+  try{body=await request.clone().json();id=String(validateAPXNRequest(request, body?.initData).user.id);}catch{return handler.fetch(request,env,ctx);}
   let photo;
   // The ambassador route owns name status and manual name checks.
   // Keep the existing stronger checks before mining settlement.

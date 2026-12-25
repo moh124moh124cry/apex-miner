@@ -6,6 +6,8 @@ import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
 import Auto7Widget from './components/Auto7Widget';
+import PwaInstall from './components/PwaInstall';
+import {getAPXNAuth,checkPwaSession,isPwaSession,userCacheStorage,canOpenStarsInvoice,openStarsInvoice,logoutPwa} from './pwa-client';
 import LanguagePicker from './i18n/LanguagePicker';
 import StakingWidget from './components/StakingWidget';
 import APXNAmbassadorUpdate, { useAPXNCombinedAmbassador } from './components/APXNAmbassadorUpdate';
@@ -459,7 +461,7 @@ function getActiveStarsBoostReward(events, nowTime = Date.now()) {
 }
 
 async function fetchStarsBoostEvents() {
-  const initData = window.Telegram?.WebApp?.initData;
+  const initData = getAPXNAuth();
   if (!initData) throw new Error('Telegram authentication unavailable');
   const response = await fetch('/api/stars/boost/status', {
     method: 'POST',
@@ -722,7 +724,7 @@ function readUserCache(telegramId) {
   if (typeof window === 'undefined' || !telegramId) return null;
 
   try {
-    const raw = window.localStorage.getItem(getUserCacheKey(telegramId));
+    const raw = userCacheStorage().getItem(getUserCacheKey(telegramId));
     if (!raw) return null;
 
     const cached = JSON.parse(raw);
@@ -733,7 +735,7 @@ function readUserCache(telegramId) {
       !cached?.savedAt ||
       Date.now() - Number(cached.savedAt) > USER_CACHE_MAX_AGE_MS
     ) {
-      window.localStorage.removeItem(getUserCacheKey(telegramId));
+      userCacheStorage().removeItem(getUserCacheKey(telegramId));
       return null;
     }
 
@@ -747,7 +749,7 @@ function writeUserCache(telegramId, data) {
   if (typeof window === 'undefined' || !telegramId) return;
 
   try {
-    window.localStorage.setItem(
+    userCacheStorage().setItem(
       getUserCacheKey(telegramId),
       JSON.stringify({
         ...data,
@@ -779,7 +781,7 @@ function patchUserCache(telegramId, patch) {
   if (!current) return;
 
   try {
-    window.localStorage.setItem(
+    userCacheStorage().setItem(
       getUserCacheKey(telegramId),
       JSON.stringify({
         ...current,
@@ -817,7 +819,7 @@ function useAPXNAmbassador(userId, isDataLoaded, onBalance) {
   callback.current = onBalance;
   const load = async (activate = false) => {
     if (!userId || !isDataLoaded || inFlight.current) return;
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = getAPXNAuth();
     if (!initData) return;
     inFlight.current = true;
     if (activate) { setBusy(true); setMessage(''); }
@@ -862,6 +864,7 @@ export default function Home() {
   useAPXNLanguage();
   const [balance, setBalance] = useState(0);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [pwaGate,setPwaGate]=useState(null);
   const [miningDelta, setMiningDelta] = useState(0);
   const [miningSessionRemaining, setMiningSessionRemaining] =
     useState(MINING_SESSION_DURATION_SECONDS);
@@ -900,7 +903,7 @@ export default function Home() {
   const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
-    const initData = window.Telegram?.WebApp?.initData;
+    const initData = getAPXNAuth();
     if (!initData || kycActionInFlight.current) return;
     kycActionInFlight.current=true;
     const seq=++kycRequestSeq.current;
@@ -914,11 +917,10 @@ export default function Home() {
       };
       let data;
       if(action==='stage' && !kycTest && stage>=5){
-        const telegram=window.Telegram?.WebApp;
-        if(typeof telegram?.openInvoice!=='function')throw new Error('Open APXN inside Telegram to pay.');
+        if(!canOpenStarsInvoice())throw new Error('Sign in to APXN to pay.');
         const invoice=await request('/api/stars/kyc/invoice',{stage});
         if(!invoice.success||typeof invoice.invoiceLink!=='string')throw new Error('Invoice unavailable');
-        telegram.openInvoice(invoice.invoiceLink,()=>{setTimeout(()=>void kycAction('status'),500);});
+        openStarsInvoice(invoice.invoiceLink,()=>{setTimeout(()=>void kycAction('status'),500);});
         return;
       }
       if(action==='status' && !kycTest){
@@ -1075,7 +1077,7 @@ export default function Home() {
     const controller = new AbortController();
     let cancelled = false;
     const initData = typeof window !== 'undefined'
-      ? window.Telegram?.WebApp?.initData
+      ? getAPXNAuth()
       : null;
     if (!initData) {
       setYoutubeStatusLoading(false);
@@ -1277,7 +1279,7 @@ export default function Home() {
     setTop20Loading(true);
     setTop20Error('');
     try {
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData = getAPXNAuth();
       if (!initData) throw new Error('Please open APXN inside Telegram.');
       const response = await fetch('/api/top20', {
         method: 'POST',
@@ -1301,7 +1303,7 @@ export default function Home() {
     setBscWalletLoaded(false);
     setBscWalletMessage('');
     try {
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData = getAPXNAuth();
       if (!initData) throw new Error('Open APXN inside Telegram.');
       const response = await fetch('/api/profile-wallet', {
         method: 'POST',
@@ -1346,7 +1348,7 @@ export default function Home() {
     setBscWalletLoading(true);
     setBscWalletMessage('');
     try {
-      const initData = window.Telegram?.WebApp?.initData;
+      const initData = getAPXNAuth();
       if (!initData) throw new Error('Open APXN inside Telegram.');
       const response = await fetch('/api/profile-wallet', {
         method: 'POST',
@@ -1935,32 +1937,22 @@ export default function Home() {
     const startApp = async () => {
       if (typeof window === 'undefined') return;
 
-      const telegram = window.Telegram?.WebApp;
-
-      if (!telegram) {
+      const telegram=window.Telegram?.WebApp;
+      let initData=telegram?.initData;
+      if(!initData){
         attempts += 1;
-
-        if (attempts < 10) {
-          timer = setTimeout(startApp, 500);
-        } else if (!cancelled) {
-          setUserId('test_user');
-        }
-
-        return;
+        if(attempts<8){timer=setTimeout(startApp,350);return;}
+        try{
+          const status=await checkPwaSession();
+          if(cancelled)return;
+          if(!status.enabled||!status.authenticated){setPwaGate(status.enabled?'login':'disabled');return;}
+          initData=getAPXNAuth();
+          if(!initData){setPwaGate('login');return;}
+        }catch{if(!cancelled)setPwaGate('error');return;}
+      }else{
+        telegram.ready?.();
+        telegram.expand?.();
       }
-
-      telegram.ready();
-      telegram.expand();
-
-      const initData = telegram.initData;
-
-      if (!initData) {
-        if (!cancelled) {
-          setUserId('test_user');
-        }
-        return;
-      }
-
       try {
         // Bootstrap validates Telegram and returns the user and event.
         // Fall back to auth only if bootstrap is temporarily unavailable.
@@ -2445,6 +2437,7 @@ export default function Home() {
           return;
         }
 
+        if(isPwaSession()){setPwaGate('login');return;}
         // New user registration is handled securely on the server.
         const registerResponse = await fetch('/api/register', {
           method: 'POST',
@@ -2536,7 +2529,7 @@ export default function Home() {
         console.error('App start failed');
 
         if (!cancelled) {
-          setUserId('test_user');
+          if(isPwaSession())setPwaGate('error');else setUserId('test_user');
         }
       }
     };
@@ -2596,7 +2589,7 @@ export default function Home() {
   const refreshMiningEventState = async () => {
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) return;
@@ -2895,7 +2888,7 @@ export default function Home() {
 
       const initData =
         typeof window !== 'undefined'
-          ? window.Telegram?.WebApp?.initData
+          ? getAPXNAuth()
           : null;
 
       if (!initData) {
@@ -3036,7 +3029,7 @@ export default function Home() {
 
       const initData =
         typeof window !== 'undefined'
-          ? window.Telegram?.WebApp?.initData
+          ? getAPXNAuth()
         : null;
 
       if (!initData) {
@@ -3222,19 +3215,8 @@ export default function Home() {
       return;
     }
 
-    const telegram =
-      typeof window !== 'undefined'
-        ? window.Telegram?.WebApp
-        : null;
-
-    const initData =
-      telegram?.initData || null;
-
-    if (
-      !telegram ||
-      !initData ||
-      typeof telegram.openInvoice !== 'function'
-    ) {
+    const initData = getAPXNAuth();
+    if (!initData || !canOpenStarsInvoice()) {
       alert(
         apText('❌ Please open Apex Network inside Telegram to use Telegram Stars.')
       );
@@ -3287,12 +3269,12 @@ export default function Home() {
         );
       }
 
-      telegram.openInvoice(
+      openStarsInvoice(
         invoiceLink,
         async status => {
           setIsBuyingStarsBoost(false);
 
-          if (status === 'paid') {
+          if (status === 'paid' || status === 'pending') {
             setShowStarsBoostModal(false);
 
             // Telegram confirms payment to the bot webhook.
@@ -3324,9 +3306,10 @@ export default function Home() {
               setStarsBoostStatusLoaded(false);
             }
 
-            alert(
+            if(status==='paid')alert(
               apText('✅ Telegram Stars payment received!\n\n⛏️ 5,000 APXN POINTS\n⭐ 10 Telegram Stars\n⏱ 48 hours')
             );
+            else alert('Waiting for verified payment confirmation. Do not pay again while the invoice is pending.');
             return;
           }
 
@@ -3356,7 +3339,7 @@ export default function Home() {
 
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -3623,7 +3606,7 @@ export default function Home() {
     const requiresRestartAd = true;
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -3961,7 +3944,7 @@ export default function Home() {
 
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -4133,7 +4116,7 @@ export default function Home() {
 
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -4277,7 +4260,7 @@ export default function Home() {
 
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -4485,7 +4468,7 @@ export default function Home() {
 
     const initData =
       typeof window !== 'undefined'
-        ? window.Telegram?.WebApp?.initData
+        ? getAPXNAuth()
         : null;
 
     if (!initData) {
@@ -4631,7 +4614,7 @@ export default function Home() {
   const claimYouTubeTask = async (task) => {
     if (!isDataLoaded || youtubeClaimBusy) return;
     const initData = typeof window !== 'undefined'
-      ? window.Telegram?.WebApp?.initData
+      ? getAPXNAuth()
       : null;
     if (!initData) {
       alert(apText('❌ Please open Apex Miner inside Telegram.'));
@@ -4723,8 +4706,10 @@ export default function Home() {
       .padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  if(pwaGate)return <PwaInstall gate={pwaGate}/>;
   return (
     <main className="flex min-h-screen flex-col items-center bg-slate-950 font-sans overflow-hidden relative pb-28">
+      {isPwaSession()&&<div className="w-full max-w-md flex justify-between px-4 py-2 text-sm text-cyan-200"><a href="/install">Install APXN</a><button type="button" onClick={()=>logoutPwa().catch(()=>alert('Could not sign out. Try again.'))}>Sign out</button></div>}
       {showStarsBoostModal && (
         <div className="fixed inset-0 z-[260] flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
           <div className="relative w-full max-w-sm overflow-hidden rounded-[28px] border border-fuchsia-400/50 bg-slate-950 p-6 text-center shadow-[0_0_55px_rgba(217,70,239,0.28)]">

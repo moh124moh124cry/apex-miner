@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../../../lib/supabase-admin';
-import { validateTelegramInitData } from '../../../../../lib/telegram-auth';
+import { validateAPXNRequest } from '../../../../../lib/pwa-session.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,7 +22,7 @@ export async function POST(request) {
     if (typeof initData !== 'string' || !initData || initData.length > 8192) {
       return response({ error: 'Invalid Telegram authentication' }, 401);
     }
-    const telegram = validateTelegramInitData(initData);
+    const telegram = validateAPXNRequest(request, initData);
     const telegramId = String(telegram.user.id);
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
