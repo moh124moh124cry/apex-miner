@@ -1,3 +1,224 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Mine only. The Devnet link and coin are mounted with the mining panel.
+   Keep the existing badge hosts and the website link's w-56 hook intact. */
+@supports selector(main:has(> div) > div) {
+  main:has(> div > [data-apxn-devnet]) {
+    --mine-padding: clamp(8px, 3.5vw, 18px);
+    min-height: 100dvh;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  main > div:has(> div > [data-apxn-profile]):has(+ div > [data-apxn-devnet]) {
+    margin: 0;
+    padding: 7px var(--mine-padding) 0;
+    max-width: 520px;
+  }
+  main:has([data-apxn-devnet]) div:has(> [data-apxn-profile]) {
+    gap: 5px;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+  main:has([data-apxn-devnet]) div:has(> [data-apxn-profile]) > button:first-child {
+    padding: 5px 3px;
+    line-height: 1.25;
+  }
+  main:has([data-apxn-devnet]) [data-apxn-profile] {
+    padding: 6px;
+    min-height: 40px;
+    gap: 4px;
+    max-width: 35%;
+  }
+  main:has([data-apxn-devnet]) #apxn-december-badge-host { margin: 0 !important; }
+  main > div:has(> [data-apxn-devnet]),
+  main > div:has(> [data-apxn-devnet]) + div {
+    max-width: 520px;
+    padding-inline: var(--mine-padding);
+    margin-top: 6px;
+  }
+  [data-apxn-devnet] { padding-block: 5px; min-height: 40px; }
+  main > div:has(> [data-apxn-devnet]) + div {
+    flex: none;
+    gap: 7px;
+    overflow-wrap: anywhere;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div { margin: 0; }
+  main > div:has(> [data-apxn-devnet]) + div > div:first-child {
+    padding: 6px;
+    border: 1px solid #efc34e;
+    border-radius: 15px;
+    background: linear-gradient(110deg,#211e22,#0c1326 40%,#10172c 68%,#252022);
+    box-shadow: inset 0 0 14px #fbbf2426,0 0 14px #fbbf241c;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div:first-child > h1 {
+    margin: 0;
+    color: #d4daeb;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div:first-child > h2 {
+    font-size: clamp(22px,7vw,33px);
+    line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div:first-child > h2 > span {
+    display: block;
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  /* Rate and boost share one surface. Extra status lines can grow freely. */
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 0;
+    border-radius: 14px;
+    background: #0a142a;
+    border: 1px solid #34466a;
+  }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > div {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px;
+    border: none;
+    border-radius: 0;
+    text-align: center;
+    background: transparent;
+  }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > p {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > div:last-child {
+    border-inline-start: 1px solid #34466a;
+    border-radius: 12px;
+  }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > div:last-child > div { padding: 0; }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > div:last-child span:first-child,
+  [data-apxn-mining-speed] { font-size: 11px; line-height: 14px; }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) > div:last-child span + span {
+    margin: 0;
+    line-height: 12px;
+    color: #cbd5e1;
+  }
+  main > div > div:has(> div > div > [data-apxn-mining-speed]) button {
+    min-height: 40px;
+    padding: 4px 16px;
+    min-width: 75%;
+    max-width: 100%;
+  }
+  div:has(> [data-apxn-mining-speed]) + span:not(.sr-only) {
+    order: -1;
+    font-size: clamp(12px,3.45vw,15px);
+    direction: ltr;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div:has(> h3) > h3 {
+    font-size: clamp(26px,8vw,36px);
+    line-height: 1.1;
+    direction: ltr;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > div:has(> h3) > div { margin-top: 1px; }
+
+  /* Fixed satellite lanes leave the center link unobstructed. */
+  main > div > div:has(> .w-56 [data-apxn-coin]) {
+    --sat: 64px;
+    flex: none;
+    height: clamp(208px,28dvh,246px);
+    max-width: 410px;
+  }
+  .w-56:has([data-apxn-coin]) {
+    width: min(48vw,23dvh,200px);
+    max-width: calc(100% - 154px) !important;
+    padding: 4px;
+    box-shadow: 0 0 12px #ffc32970,0 0 35px #2563eb33;
+  }
+  .w-56:has([data-apxn-coin])::before,
+  .w-56:has([data-apxn-coin])::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid #d9ab455e;
+    pointer-events: none;
+  }
+  .w-56:has([data-apxn-coin])::after {
+    inset: -11px;
+    border: none;
+    background: repeating-conic-gradient(from 9deg,#51acff 0 26deg,transparent 26deg 31deg,#1c559b 31deg 41deg,transparent 41deg 45deg);
+    mask: radial-gradient(closest-side,transparent 97%,black 98%);
+  }
+  div:has(> .w-56 [data-apxn-coin]) > :is(button.absolute,a.absolute),
+  #apxn-december-market-host {
+    width: var(--sat);
+    height: var(--sat);
+    transform: none !important;
+    translate: none;
+    gap: 0;
+    border-radius: 50%;
+    text-align: center;
+  }
+  #apxn-december-market-host { left: 0 !important; top: 0 !important; }
+  div:has(> .w-56 [data-apxn-coin]) > button.right-1 { right: 0; top: 0; }
+  div:has(> .w-56 [data-apxn-coin]) > button[aria-label="Auto 7D"] {
+    top: calc(50% - 32px) !important;
+    left: 0;
+  }
+  div:has(> .w-56 [data-apxn-coin]) > button[aria-label="Auto 7D"] span { font-size: 10px; }
+  div:has(> .w-56 [data-apxn-coin]) > [data-apxn-kyc-shortcut] {
+    top: calc(50% - 32px) !important;
+    right: 0;
+  }
+  div:has(> .w-56 [data-apxn-coin]) > button.bottom-0 {
+    left: 0;
+    border: 2px solid #e879f9;
+    background: linear-gradient(135deg,#86198f,#36145b);
+    box-shadow: 0 0 12px #c026d34a;
+  }
+  div:has(> .w-56 [data-apxn-coin]) > a.bottom-0 {
+    right: 0;
+    border: 2px solid #9fb5e4;
+    background: #111b32;
+  }
+  div:has(> .w-56 [data-apxn-coin]) > .bottom-0 > div {
+    width: 30px;
+    height: 30px;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  div:has(> .w-56 [data-apxn-coin]) > a.bottom-0 > span { color: #fff; }
+  main > div:has(> [data-apxn-devnet]) + div > button:last-child {
+    margin: 0;
+    padding: 9px 6px;
+    min-height: 48px;
+    line-height: 1.25;
+    font-size: 16px;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > button:last-child.cursor-not-allowed {
+    color: #86efac;
+    border-color: #166453;
+    background: #0c292d;
+    box-shadow: none;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > button:last-child:enabled {
+    background: linear-gradient(105deg,#ffda56,#ffa62b);
+    color: #241604;
+    box-shadow: 0 3px 14px #fbbf242e;
+  }
+  main > div:has(> [data-apxn-devnet]) + div > button.cursor-wait { color: #cbd5e1; }
+  main:has([data-apxn-devnet]) > div:has(> div > [data-apxn-profile]) > [dir="ltr"] > div:first-child > span {
+    font-size: clamp(12px, calc(8vw - 13px), 18px);
+    white-space: normal;
+    line-height: 1.15;
+  }
+  @media (max-width: 355px) {
+    main:has([data-apxn-devnet]) [data-apxn-profile] { font-size: 11px; padding-inline: 3px; }
+    main:has([data-apxn-devnet]) div:has(> [data-apxn-profile]) > button:first-child span:first-child {
+      font-size: 10px;
+    }
+    main:has([data-apxn-devnet]) [data-apxn-top20] { padding-inline: 4px; }
+  }
+}
