@@ -5206,9 +5206,9 @@ export default function Home() {
       {activeTab === 'mine' && (
         <div className="w-full px-6 mt-1 z-10">
           <a href="https://apxn.network/#devnet" target="_blank" rel="noopener noreferrer" data-apxn-devnet
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-sky-400/40 bg-gradient-to-r from-sky-950/70 to-indigo-950/70 px-4 py-3 text-sky-200 font-black shadow-[0_0_16px_rgba(56,189,248,0.15)] active:scale-[0.98] transition-transform">
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-indigo-300/70 bg-gradient-to-r from-[#1254df] to-[#7424cc] px-4 py-3 text-white font-black shadow-[0_0_16px_rgba(99,102,241,0.28)] active:scale-[0.98] transition-transform">
             <span className="flex items-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></svg>
+              <span aria-hidden="true" style={{ width: 20, height: 20, fontSize: 18, lineHeight: '20px' }}>⛓️</span>
               <span>APXN Devnet</span>
             </span>
             <span className="text-lg" aria-hidden="true">↗</span>
