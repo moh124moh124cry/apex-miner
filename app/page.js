@@ -5221,7 +5221,7 @@ export default function Home() {
           <div className="w-full text-center mt-2">
             <h1 className="text-gray-400 text-xs tracking-widest uppercase mb-2">{kycCompleted && kycTest ? "TEST MINING BALANCE" : apText("Total Points")}</h1>
             <h2 className="text-4xl font-bold text-white">
-              {(kycCompleted && kycTest ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN</span>
+              {(kycCompleted && kycTest ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN Points</span>
             </h2>
           </div>
 
