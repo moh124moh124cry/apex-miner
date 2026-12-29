@@ -1,0 +1,72 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+// Display only. Midnight in Algiers, independent of the device time zone.
+const launch = Date.parse('2027-01-01T00:00:00+01:00');
+const units = ['DAYS', 'HRS', 'MIN', 'SEC'];
+
+export default function LaunchCountdown() {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    let timer;
+    function update() {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const remaining = launch - Date.now();
+      if (remaining <= 0) {
+        setSeconds(0);
+        stop();
+        return;
+      }
+      setSeconds(Math.ceil(remaining / 1000));
+      timer = setTimeout(update, remaining % 1000 || 1000);
+    }
+    function stop() {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+      window.removeEventListener('pageshow', update);
+    }
+    document.addEventListener('visibilitychange', update);
+    window.addEventListener('pageshow', update);
+    update();
+    return stop;
+  }, []);
+
+  if (!seconds) return null;
+  const parts = [
+    Math.floor(seconds / 86400),
+    Math.floor(seconds / 3600) % 24,
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ];
+
+  return (
+    <div className="apxn-countdown" dir="ltr" lang="en">
+      <span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/>
+          <path d="m8 12 3 3 5-6"/>
+        </svg>
+        KYC Membership<br />&amp; Loyalty
+      </span>
+      <div role="timer" aria-live="off">
+        {parts.map((value, i) => (
+          <span key={units[i]}>
+            <b key={value}>{String(value).padStart(2, '0')}</b>
+            {units[i]}
+          </span>
+        ))}
+      </div>
+      <span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="#42ed83">
+          <path d="M6 14 3 23l5-2 2 3 2-8 2 8 2-3 5 2-3-9Z"/>
+          <circle cx="12" cy="10" r="9" stroke="#093d29"/>
+          <path fill="#052319" d="m12 4 1.8 3.8 4.2.6-3 3 .7 4.2-3.7-2-3.7 2 .7-4.2-3-3 4.2-.6Z"/>
+        </svg>
+        Green Badge<br />Benefits Upgrade
+      </span>
+    </div>
+  );
+}

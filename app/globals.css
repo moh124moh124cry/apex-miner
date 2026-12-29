@@ -222,3 +222,65 @@
     main:has([data-apxn-devnet]) [data-apxn-top20] { padding-inline: 4px; }
   }
 }
+
+/* Keep the Mine controls within reach while the launch strip is present. */
+main > div:has(> [data-apxn-devnet]) + div:has(> .apxn-countdown) {
+  gap: 4px;
+}
+.apxn-countdown {
+  display: grid;
+  grid-template-columns: 1fr 35% 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding-block: 2px;
+  border: 1px solid #e8bc43;
+  border-radius: 12px;
+  background: linear-gradient(105deg,#201a13,#070e21 36% 64%,#201a13);
+  box-shadow: inset 0 0 9px #ffc83c17,0 0 9px #ffc83c14;
+  color: #ffda65;
+  font-size: clamp(8px,2.36vw,11px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.apxn-countdown > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+}
+.apxn-countdown svg { width: 2em; height: 2em; flex: none; }
+.apxn-countdown [role="timer"] {
+  display: flex;
+  border-inline: 1px solid #cca636;
+  color: #e8e6dc;
+  font-size: clamp(6px,1.7vw,8px);
+  text-align: center;
+  letter-spacing: normal;
+}
+.apxn-countdown [role="timer"] span { flex: 1; position: relative; }
+.apxn-countdown b {
+  display: block;
+  font-size: clamp(13px,4.2vw,19px);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: white;
+}
+.apxn-countdown [role="timer"] span + span::before {
+  content: ":";
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 1.9em;
+  color: #ffe18b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .apxn-countdown b { animation: apxn-tick .2s ease-out; }
+  @keyframes apxn-tick { from { color: #fed35d; transform: translateY(-1px); } }
+}
+/* Leave space for the action button when multiple rate notes are visible. */
+.apxn-countdown ~ div [data-apxn-mining-speed] ~ :is(small, span) {
+  line-height: 1.2;
+}

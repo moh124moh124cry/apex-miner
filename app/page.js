@@ -5,6 +5,7 @@ import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
+import LaunchCountdown from './components/LaunchCountdown';
 import Auto7Widget from './components/Auto7Widget';
 import LanguagePicker from './i18n/LanguagePicker';
 import StakingWidget from './components/StakingWidget';
@@ -5224,6 +5225,8 @@ export default function Home() {
               {(kycCompleted && kycTest ? kycMiningBalance : balance).toFixed(4)} <span className="text-xl text-yellow-400 font-black">APXN Points</span>
             </h2>
           </div>
+
+          <LaunchCountdown />
 
           {isMiningEventActive && (
             <div className="w-full mt-5 rounded-2xl border border-yellow-400/60 bg-gradient-to-r from-yellow-950/70 via-orange-950/60 to-yellow-950/70 p-4 text-center shadow-[0_0_24px_rgba(250,204,21,0.16)]">
