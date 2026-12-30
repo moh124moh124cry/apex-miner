@@ -18,7 +18,7 @@ begin
  );
  -- This simulation action is service-only; the public preview API does not allow it.
  if p_action='test_badge_purchase' and not v_badge_now then raise exception 'Active badge required for simulation'; end if;
- if (p_action='test_badge_purchase' or (v_paid_badge and v_now>='2027-01-01T00:00:00+01:00'::timestamptz))
+ if (p_action='test_badge_purchase' or (v_paid_badge and v_now>='2027-01-01T00:00:00Z'::timestamptz))
      and (not v_was_completed or not r.premium) then
    if not v_was_completed then
      select greatest(coalesce(balance,0),0) into v_balance from public.users where telegram_id=p_id;

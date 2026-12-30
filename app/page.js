@@ -901,7 +901,7 @@ export default function Home() {
   const kycAvailability = kycError ? apText('Status unavailable')
     : kycPreview?.outcome === 'not_invited' ? apText('Locked')
     : Date.now() + kycClockOffset >= KYC_LAUNCH ? apText('Temporarily unavailable')
-    : apText('Opening January 1, 2027');
+    : apText('Opening January 1, 2027') + ' · 00:00 UTC';
   const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
@@ -1062,10 +1062,12 @@ export default function Home() {
   useEffect(()=>{
     if((!kycEligible && activeTab!=='boosts') || !isDataLoaded || !userId || userId==='test_user') return;
     const refresh=()=>{if(document.visibilityState==='visible') void kycAction('status');};
+    const delay=KYC_LAUNCH-Date.now();
+    const opening=delay>0 && delay<2e9 ? setTimeout(refresh,delay+2000+Math.random()*5000) : undefined;
     const timer=setInterval(refresh,kycEligible?15000:60000);
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
-    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
+    return()=>{clearTimeout(opening);clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
   },[kycEligible,isDataLoaded,userId,activeTab,kycPreview?.completedAt,kycPreview?.convertedPoints]);
   useEffect(()=>{if(kycPreview?.badgeActive===false){setShowAirdropClaim(false);setHasEarlyAccessBadge(false);}},[kycPreview?.badgeActive]);
   const [firstName, setFirstName] = useState('');

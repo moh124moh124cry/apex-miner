@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-// Display only. Midnight in Algiers, independent of the device time zone.
-export const KYC_LAUNCH = Date.parse('2027-01-01T00:00:00+01:00');
+// Display only. Midnight UTC, independent of the device time zone.
+export const KYC_LAUNCH = Date.parse('2027-01-01T00:00:00Z');
 const units = ['DAYS', 'HRS', 'MIN', 'SEC'];
 
 export default function LaunchCountdown() {

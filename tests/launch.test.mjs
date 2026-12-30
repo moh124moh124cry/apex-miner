@@ -5,39 +5,22 @@ import { registerHooks } from 'node:module';
 
 const read = name => readFileSync(new URL('../'+name, import.meta.url), 'utf8');
 const sql = read('supabase/kyc-preview/production-invitations-badge.sql');
-const doc = read('docs/kyc-release.md');
-const target = Date.parse(doc.match(/opens_at = timestamptz '([^']+)'/)[1]);
-const day = 86400000;
-
-// Pure model of the reviewed SQL and admission gates. No SQL is executed.
-function arm(row, revision, now) {
-  if (!row.singleton || row.revision !== revision || row.enabled !== false ||
-      row.payments !== false || row.opens !== target || now < target-day || now >= target) return row;
-  return {...row, revision: row.revision+1, enabled:true, payments:true};
-}
-const closed = {singleton:true,revision:7,enabled:false,payments:false,opens:target};
-const admits = (row, now) => row.enabled && row.payments && now >= row.opens;
-test('fixed Algeria instant and both gates before, at and after launch', () => {
-  assert.equal(target, Date.parse('2027-01-01T00:00:00+01:00'));
-  assert.equal(target, Date.parse(read('app/components/LaunchCountdown.jsx').match(/Date.parse\('([^']+)'/)[1]));
-  assert.match(sql,/enabled and payments_enabled and now\(\)>=opens_at/);
-  assert.match(doc,/xmin::text = '<APPROVED_REVISION>'/);
-  assert.match(doc,/clock_timestamp\(\) < opens_at/);
-  const ready=arm(closed,7,target-day);
-  for(const t of [target-1,target,target+1]) {
-    assert.equal(admits(ready,t), t>=target);
-    assert.equal(admits(closed,t),false);
-    assert.equal(admits({...ready,payments:false},t),false);
-    assert.equal(admits({...ready,enabled:false},t),false);
-  }
+const plan=read('docs/preflight/utc-launch.sql');
+const target=Date.parse(plan.match(/deadline timestamptz := timestamptz '([^']+)'/)[1]);
+const day=86400000;
+test('one-shot UTC gate and override',()=>{
+  assert.equal(target, Date.parse('2027-01-01T01:00:00+01:00'));
+  for(const file of ['app/components/LaunchCountdown.jsx','app/api/apxn-december-badge/route.js','supabase/kyc-preview/production-mining-settlement.sql','supabase/kyc-preview/purchased-badge-membership.sql'])
+    assert.ok(read(file).includes(new Date(target).toISOString().replace('.000','')));
+  assert.ok(plan.includes("'* 0 1 1 *'") && plan.includes('cron.unschedule'));
+  assert.ok(plan.includes('xmin::text=%L') && plan.includes('now() < deadline'));
 });
-test('missed window, replay, override and emergency stop remain closed',()=>{
-  for (const t of [target-day-1,target,target+1]) assert.equal(arm(closed,7,t),closed);
-  const ready=arm(closed,7,target-10);
-  for(const row of [ready,{...closed,revision:9},{...closed,opens:target+day},
-    {...closed,opens:target-day},{...closed,enabled:true},{...closed,payments:true},
-    {...ready,payments:false,revision:9},{...closed,singleton:false}]) {
-    assert.equal(arm(row,7,target-1),row);
+test('both switches required from midnight UTC',()=>{
+  const admits=(time,a,b)=>time>=target&&a&&b;
+  for(const t of [target-3600000,target-1,target,target+1]){
+    assert.equal(admits(t,true,true),t>=target);
+    assert.equal(admits(t,false,true),false);
+    assert.equal(admits(t,true,false),false);
   }
 });
 test('one 150-slot batch per 72h, seven days from acceptance',()=>{

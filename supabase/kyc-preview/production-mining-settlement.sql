@@ -2,7 +2,7 @@
 create table if not exists public.apxn_kyc_mining_control (
  singleton boolean primary key default true check(singleton),
  enabled boolean not null default false,
- opens_at timestamptz not null default '2027-01-01T00:00:00+01:00'
+ opens_at timestamptz not null default '2027-01-01T00:00:00Z'
 );
 insert into public.apxn_kyc_mining_control(singleton,enabled) values(true,false) on conflict(singleton) do nothing;
 create table if not exists public.apxn_kyc_mining_periods (

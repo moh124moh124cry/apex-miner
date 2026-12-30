@@ -1,66 +1,27 @@
-# KYC and Green Badge release, 2027-01-01 Africa/Algiers
+# KYC and Green Badge opening at 2027-01-01 00:00 UTC (01:00 Algeria)
 
-Draft for operator review only. Nothing in this file runs on build, deploy or migration.
-Do not run the authorization step until the owner approves this release and payment
-readiness independently. No new timer service, scheduled writes or client authority.
+The approved one-shot is in docs/preflight/utc-launch.sql. Never replay it.
+Both switches stay false until pg_cron runs at the deadline in GMT. This
+is a scheduled transaction, so allow for scheduler and commit latency.
+The first successful run removes itself even if the control row changed.
+Failed transactions can retry each minute during the first hour only.
+After a missed hour keep closed pending review. An administrator update
+to the row invalidates the scheduled revision, even with unchanged values.
+Existing invitation ticks run every five minutes, up to 150 per 72 hours.
+A client may need to refresh. Telegram test-bot validation remains outstanding.
 
-## Preconditions
-
-* Confirm the target project and sign off Telegram test-environment checkout, late and duplicate callbacks,
-  refund reconciliation, concurrent last-stock behavior and load within the pre-checkout deadline.
-  Resolve product decisions on benefits and expiry. Confirm the deployed Worker and webhook destination.
-* Inspect the live definitions of apxn_kyc_membership_action, apxn_kyc_finish, apxn_kyc_stars,
-  apxn_kyc_invitation_tick, apxn_badge_order and apxn_badge_reserve. All admission paths must check
-  both flags and database time against opens_at. Confirm apxn_kyc_mining_settle checks enabled and
-  opens_at. Confirm the invitation tick is scheduled once every five minutes, 150 per 259200 seconds.
-  Do not rerun historical SQL files. The quota in production is already 150.
-* Inspect any independent writers and existing reserved payments. Stop if there are conflicting schedules,
-  pending transactions or unexpected settings. Take the control row version from this read-only review.
-  Treat an intervening edit, even an edit back to the same values, as a new decision.
+Check the current control row, job, and cron.job_run_details after launch.
+Never replay historical migrations or call a membership RPC as a health check.
 
 ```sql
-SELECT clock_timestamp() AS database_time, opens_at, enabled, payments_enabled,
-       xmin::text AS reviewed_revision,
-       enabled AND payments_enabled AND now() >= opens_at AS admitting_new_orders
-FROM public.apxn_kyc_mining_control WHERE singleton IS TRUE;
+SELECT now(),opens_at,enabled,payments_enabled,xmin::text FROM public.apxn_kyc_mining_control;
+SELECT jobid,active,schedule FROM cron.job WHERE jobname='apxn_launch_20270101_utc';
 ```
 
-## One-time authorization template, NOT a migration
-
-Only after separate approval, during the last 24 hours before launch, a privileged
-operator can replace the placeholder ONCE using the previously reviewed revision.
-Never generate the revision automatically. As supplied the template matches no row.
-This arms BOTH flags in advance. Admission still requires the fixed server timestamp.
-If flags must stay false right up to midnight, do not use this pre-arm procedure.
-No stored job will turn them on later. Never move opens_at to force an opening.
-
-```sql
-BEGIN;
-SET LOCAL lock_timeout = '2s';
-SET LOCAL statement_timeout = '5s';
-UPDATE public.apxn_kyc_mining_control
-SET enabled = true, payments_enabled = true
-WHERE singleton IS TRUE
-  AND xmin::text = '<APPROVED_REVISION>'
-  AND enabled IS FALSE AND payments_enabled IS FALSE
-  AND opens_at = timestamptz '2026-12-31 23:00:00+00'
-  AND clock_timestamp() >= opens_at - interval '24 hours'
-  AND clock_timestamp() < opens_at
-RETURNING opens_at, enabled, payments_enabled, xmin::text AS armed_revision;
--- Check exactly one row, date, flags and revision. The safe default is to abort.
-ROLLBACK;
-```
-
-For the approved real operation only, execute interactively and replace the final
-rollback with COMMIT after inspection. Zero rows means stop and reread. Never
-repeat with a fresh revision without new authorization. Under concurrent changes
-the row version and flags must still match. A missed window stays closed and
-requires a separate late-release decision. Preserve the returned armed revision.
-
-The database gates use transaction start time. A transaction begun before the
-deadline remains closed. The first eligible request at or after 23:00 UTC can
-enter. The invitation job can lag by one scheduling interval. Avoid calling status
-RPCs for verification because they can complete memberships.
+To cancel before launch, update both flags to false with the reviewed
+revision in the guarded update below (omit the payments_enabled IS TRUE
+condition), then unschedule the named job if present in the same transaction.
+Keep the corrected UTC date. Verify disabled state and job absence.
 
 ## Emergency stop and rollback
 
