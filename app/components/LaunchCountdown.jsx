@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 // Display only. Midnight in Algiers, independent of the device time zone.
-const launch = Date.parse('2027-01-01T00:00:00+01:00');
+export const KYC_LAUNCH = Date.parse('2027-01-01T00:00:00+01:00');
 const units = ['DAYS', 'HRS', 'MIN', 'SEC'];
 
 export default function LaunchCountdown() {
@@ -14,7 +14,7 @@ export default function LaunchCountdown() {
     function update() {
       clearTimeout(timer);
       if (document.hidden) return;
-      const remaining = launch - Date.now();
+      const remaining = KYC_LAUNCH - Date.now();
       if (remaining <= 0) {
         setSeconds(0);
         stop();

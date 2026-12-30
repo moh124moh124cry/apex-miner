@@ -16,6 +16,10 @@ export async function POST(request){
     const order=await kycStarsRpc('issue',{id,payload,stage});
     if(order?.outcome==='closed')return reply({error:'KYC payments are not open yet'},403);
     if(order?.outcome!=='issued')return reply({error:'KYC stage unavailable'},409);
+    // Older clients omit the quote. New clients must see the current price
+    // before Telegram opens, including a renewal across a term boundary.
+    if(body.quotedStars!==undefined && body.quotedStars!==order.amount)
+      return reply({error:'Price changed. Refresh the stage before paying.'},409);
     const invoiceLink=await createKycInvoice(payload,order.amount,stage);
     return reply({success:true,invoiceLink,stars:order.amount,stage});
   }catch{return reply({error:'KYC checkout unavailable'},503);}

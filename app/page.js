@@ -5,7 +5,7 @@ import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
-import LaunchCountdown from './components/LaunchCountdown';
+import LaunchCountdown, { KYC_LAUNCH } from './components/LaunchCountdown';
 import Auto7Widget from './components/Auto7Widget';
 import LanguagePicker from './i18n/LanguagePicker';
 import StakingWidget from './components/StakingWidget';
@@ -898,6 +898,10 @@ export default function Home() {
   const kycSpeedRates = [0,0,0,0,0.006,0.007,0.008,0.010,0.030,0.040,0.050,0.060];
   const kycSpeedPrice = stage => (stage-4)*10;
   const kycCharge = stage => !kycTest ? (kycPreview?.quotes?.[stage] ?? kycSpeedPrice(stage)) : !kycFirstTerm && kycSpeedActive && stage>kycSpeedStage ? kycSpeedPrice(stage)-kycSpeedPrice(kycSpeedStage) : kycSpeedPrice(stage);
+  const kycAvailability = kycError ? apText('Status unavailable')
+    : kycPreview?.outcome === 'not_invited' ? apText('Locked')
+    : Date.now() + kycClockOffset >= KYC_LAUNCH ? apText('Temporarily unavailable')
+    : apText('Opening January 1, 2027');
   const kycLevel = kycVP > 500000 ? 7 : kycVP >= 350000 ? 6 : kycVP >= 250000 ? 5 : kycVP >= 150000 ? 4 : kycVP >= 100000 ? 3 : kycVP >= 50000 ? 2 : kycVP >= 20000 ? 1 : 0;
   const kycFmt = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const kycAction = async (action = 'status', stage = null) => {
@@ -917,9 +921,23 @@ export default function Home() {
       if(action==='stage' && !kycTest && stage>=5){
         const telegram=window.Telegram?.WebApp;
         if(typeof telegram?.openInvoice!=='function')throw new Error('Open APXN inside Telegram to pay.');
-        const invoice=await request('/api/stars/kyc/invoice',{stage});
-        if(!invoice.success||typeof invoice.invoiceLink!=='string')throw new Error('Invoice unavailable');
-        telegram.openInvoice(invoice.invoiceLink,()=>{setTimeout(()=>void kycAction('status'),500);});
+        const quotedStars = kycPreview?.quotes?.[stage];
+        if (!Number.isInteger(quotedStars)) throw new Error('Stage unavailable');
+        const invoice=await request('/api/stars/kyc/invoice',{stage,quotedStars});
+        if(!invoice.success||invoice.stage!==stage||invoice.stars!==quotedStars||typeof invoice.invoiceLink!=='string')throw new Error('Invoice unavailable');
+        // Keep other stages disabled while the invoice is open. A lost
+        // WebView callback must not permanently suppress status refreshes.
+        let deadline;
+        try {
+          await new Promise(resolve => {
+            deadline = setTimeout(resolve, 90000);
+            telegram.openInvoice(invoice.invoiceLink, resolve);
+          });
+        } finally {
+          clearTimeout(deadline);
+        }
+        // Refresh from the server even on cancellation. Only the webhook can grant benefits.
+        setTimeout(() => void kycAction('status'), 500);
         return;
       }
       if(action==='status' && !kycTest){
@@ -931,7 +949,14 @@ export default function Home() {
       if(seq!==kycRequestSeq.current) return;
       const t = Date.now();
       setKycPreview(data); setKycClock(t);
-      if(data.test===false && action==='stage' && Number.isFinite(Number(data.miningBalance))) setBalance(Number(data.miningBalance));
+      const conversionChanged = data.completedAt && (
+        data.completedAt !== kycPreview?.completedAt ||
+        data.convertedPoints !== kycPreview?.convertedPoints
+      );
+      if (data.test === false && (action === 'stage' || conversionChanged) &&
+          data.miningBalance != null && Number.isFinite(Number(data.miningBalance))) {
+        setBalance(Number(data.miningBalance));
+      }
       if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
     } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
     finally { kycActionInFlight.current=false; if(seq===kycRequestSeq.current) setKycBusy(false); }
@@ -1041,7 +1066,7 @@ export default function Home() {
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
     return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
-  },[kycEligible,isDataLoaded,userId,activeTab]);
+  },[kycEligible,isDataLoaded,userId,activeTab,kycPreview?.completedAt,kycPreview?.convertedPoints]);
   useEffect(()=>{if(kycPreview?.badgeActive===false){setShowAirdropClaim(false);setHasEarlyAccessBadge(false);}},[kycPreview?.badgeActive]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
@@ -5722,7 +5747,7 @@ export default function Home() {
               <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-center"><p className="text-[10px] text-slate-300">Verified Referrals</p><p className="mt-1 text-xl font-black text-white">{kycFmt(kycPreview.verifiedReferrals || 0)}</p></div>
               <div className="rounded-xl border border-emerald-400/25 bg-emerald-950/45 p-3 text-center"><p className="text-[10px] text-emerald-200">Total Verified Rewards</p><p className="mt-1 break-all text-xl font-black text-emerald-300">+{kycFmt(kycPreview.referralVerifiedRewards || 0)} VP</p></div>
               {kycTest && <p className="col-span-2 text-center text-[9px] text-yellow-200">TEST MODE · No real rewards credited.</p>}
-            </div> : <p className="mt-3 rounded-lg border border-slate-600 bg-slate-900/70 p-2 text-center text-xs font-bold text-slate-300">🔒 {kycEligible ? 'Complete KYC to unlock' : 'Opening January 1, 2027'}</p>}
+            </div> : <p className="mt-3 rounded-lg border border-slate-600 bg-slate-900/70 p-2 text-center text-xs font-bold text-slate-300">🔒 {kycEligible ? 'Complete KYC to unlock' : kycAvailability}</p>}
           </section>
           <div className="mt-8 w-full flex flex-col gap-3 pb-8">
             <h3 className="text-white font-bold text-sm border-b border-slate-800 pb-2">{apText("My Referrals (")}{friendsList.length})</h3>
@@ -5775,7 +5800,7 @@ export default function Home() {
               <span className="text-xl">⚠️</span>
               <div>
                 <h3 className="text-red-400 font-bold text-sm tracking-wide uppercase mb-1">{apText("KYC — APXN Membership & Loyalty")}</h3>
-                <p className="mt-2 text-red-300 text-[11px] font-bold leading-relaxed">{apText("Opening January 1, 2027")}</p>
+                <p className="mt-2 text-red-300 text-[11px] font-bold leading-relaxed">{kycAvailability}</p>
                 <p className="mt-1 text-gray-300 text-[11px] leading-relaxed">
                   {apText("Unlock at least") + " "}<strong className="text-white bg-red-500/20 px-1 rounded">{apText("2 stages in every level")}</strong>{" " + apText("to unlock your") + " "}<strong className="text-yellow-400">{apText("Verified APXN Points")}</strong>{" " + apText("and access the level system, which determines your eligible share for airdrop withdrawals before listing.")}
                 </p>
@@ -5836,12 +5861,12 @@ export default function Home() {
                 {level.items.map((item, idx) => {
                   const stageId=index*4+idx+1;
                   const done=kycStages.includes(stageId);
-                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycTest ? kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)) && !(kycCompleted && !kycFirstTerm && kycSpeedActive && stageId<kycSpeedStage) : kycEligible && Number.isInteger(kycPreview?.quotes?.[stageId]));
+                  const enabled=!kycBusy && (index===0 ? kycActive && kycCurrent===0 && !done : kycTest ? kycEligible && (kycCompleted || (kycActive && kycCurrent>=index)) && !(kycCompleted && !kycFirstTerm && kycSpeedActive && stageId<kycSpeedStage) : (kycActive || kycCompleted) && Number.isInteger(kycPreview?.quotes?.[stageId]));
                   return <div
                     key={idx}
                     className={`relative bg-slate-900 border rounded-xl p-3 overflow-hidden transition-all shadow-md ${done ? "border-green-500" : enabled ? "border-blue-500" : "border-slate-800 grayscale opacity-75"}`}
                   >
-                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{enabled ? (done ? "✓ Done · Open" : "Open") : done ? "✓ Done" : kycEligible ? "🔒 Locked" : apText("🔒 Soon")}</div>
+                    <div className="absolute top-2 right-2 bg-black/80 px-2 py-1 rounded text-[10px] font-bold text-gray-300 backdrop-blur-sm z-10 flex items-center gap-1">{enabled ? (done ? "✓ Done · Open" : "Open") : done ? "✓ Done" : kycEligible || kycPreview?.outcome === "not_invited" ? "🔒 " + apText("Locked") : apText("🔒 Soon")}</div>
                     <div className="text-center mt-4">
                       <h3 className="font-bold text-sm text-gray-200">{apText(item.name)}</h3>
                       <div className="text-green-400 text-[11px] font-bold mt-1">{item.boost}</div>

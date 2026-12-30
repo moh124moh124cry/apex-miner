@@ -13,6 +13,9 @@ export async function POST(request){
  const {data,error}=await supabaseAdmin.rpc('apxn_kyc_membership_action',{p_id:id,p_action:action,p_stage:stage});
  if(error)return reply({error:'Membership service unavailable'},503);
  if(['invalid','locked','insufficient_balance'].includes(data?.outcome))return reply({error:data.outcome==='insufficient_balance'?'Insufficient mining balance':'Stage unavailable'},409);
+ if (data?.outcome === 'closed' || data?.outcome === 'not_invited') {
+   return reply({ ...data, serverNow: new Date().toISOString() });
+ }
  return reply(data);
  }catch{return reply({error:'Membership service unavailable'},503);}
 }

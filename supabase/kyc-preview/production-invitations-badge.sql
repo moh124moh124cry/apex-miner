@@ -114,7 +114,7 @@ begin
  select u.telegram_id from public.users u left join public.apxn_kyc_memberships m on m.telegram_id=u.telegram_id
  where (m.telegram_id is null or (m.completed_at is null and m.accepted_at is not null and m.expires_at<=now()))
  and not public.apxn_kyc_paid_badge_active(u.telegram_id)
- order by md5(u.telegram_id||':'||v_batch::text) limit 1000
+ order by md5(u.telegram_id||':'||v_batch::text) limit 150
  ), sent as (
  insert into public.apxn_kyc_memberships(telegram_id,invited_at) select telegram_id,now() from candidates
  on conflict(telegram_id) do update set invited_at=excluded.invited_at,accepted_at=null,expires_at=null
