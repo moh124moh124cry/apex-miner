@@ -284,3 +284,34 @@ main > div:has(> [data-apxn-devnet]) + div:has(> .apxn-countdown) {
 .apxn-countdown ~ div [data-apxn-mining-speed] ~ :is(small, span) {
   line-height: 1.2;
 }
+
+.apxn-live-now {
+  border-inline: 1px solid #cca636;
+  color: #87ff39;
+  font-size: clamp(12px, 3.8vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.65;
+  text-align: center;
+  text-shadow: 0 0 8px #53ff4144;
+}
+main:has(.apxn-countdown[data-live]) :is(#apxn-december-market-host,[data-apxn-kyc-shortcut])::after {
+  content: "LIVE";
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  right: -7px;
+  pointer-events: none;
+  padding: 0 4px 0 12px;
+  border: 1px solid #66f582;
+  border-radius: 999px;
+  background: radial-gradient(circle at 6px 50%,#bdff77 1.8px,#68ff5c 2.5px,transparent 5px),#05752d;
+  box-shadow: 0 0 6px #39ff7044;
+  color: white;
+  font: 900 8px/12px Arial,sans-serif;
+  letter-spacing: 0;
+  direction: ltr;
+}
+main:has(.apxn-countdown[data-live]) [data-apxn-kyc-shortcut]::after {
+  top: -9px;
+}
