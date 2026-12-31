@@ -2,6 +2,7 @@
 
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
+import CompactProfile from './components/CompactProfile';
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { supabase } from '../lib/supabase';
@@ -4838,7 +4839,33 @@ export default function Home() {
         </div>
       )}
 
-            {showProfile && (
+            {showProfile && (kycCompleted && kycTest && kycPreview.compactProfile === true ?
+        <CompactProfile {...{apText,firstName,kycMiningBalance,kycVP,kycLevel,
+          savedBscWallet,walletVerified,bscWalletInput,setBscWalletInput,
+          bscWalletLoading,bscWalletLoaded,bscWalletCanEdit,bscWalletNextEditDate,
+          bscWalletMessage,saveBscWallet,loadBscWallet,showAirdropClaim}}
+          badge={kycPreview.previewBadgeRate===0.005}
+          close={()=>setShowProfile(false)}
+          toggleInfo={()=>{setShowAirdropClaim(v=>!v);if(!showAirdropClaim){void loadBscWallet();void kycAction('status');}}}>
+                      {showAirdropClaim && <div id="apxn-airdrop-claim-panel" className="mt-3 rounded-xl border border-fuchsia-300/35 bg-slate-950/65 p-3" role="region" aria-label="APXN Airdrop Claim">
+                        <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-black text-white">APXN AIRDROP CLAIM</h3><button type="button" onClick={()=>setShowAirdropClaim(false)} aria-label="Close claim information" className="rounded-md border border-white/20 px-2 py-1 text-xs text-white">✕</button></div>
+                        <p className="mt-2 text-xs font-bold text-yellow-200">Q2 2027 · Roadmap</p>
+                        <div className="mt-3 space-y-2 text-xs" aria-live="polite">
+                          <p className={kycBusy?'text-slate-300':kycPreview.previewBadgeRate===0.005?'text-emerald-300':'text-amber-300'}>{kycBusy?'Checking badge…':kycError?'Badge status could not be refreshed.':kycPreview.previewBadgeRate===0.005?'✓ Early Access Badge: Active':'✕ Early Access Badge: Not active'}</p>
+                          <p className="text-emerald-300">✓ Membership &amp; Loyalty: Completed {kycTest?"(test)":""}</p>
+                          <p className={bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified?'text-emerald-300':'text-amber-300'}>{bscWalletLoading?'Checking BSC wallet…':!bscWalletLoaded?'Wallet status unavailable. Please retry.':!savedBscWallet?'✕ BSC Wallet: Not registered':walletVerified?'✓ BSC Wallet: Verified by APXN':'✕ BSC Wallet: Not verified'}</p>
+                          {bscWalletLoaded && !bscWalletLoading && savedBscWallet && walletVerified && <p className="text-[10px] text-slate-400">APXN verification confirms address registration, not proof of wallet ownership.</p>}
+                          {bscWalletLoaded && !bscWalletLoading && (!savedBscWallet || !walletVerified) && <button type="button" onClick={()=>{setShowAirdropClaim(false);document.getElementById('preview-wallet')?.scrollIntoView({behavior:'smooth',block:'center'});}} className="text-xs font-bold text-cyan-300 underline">Manage BSC wallet</button>}
+                          {!bscWalletLoaded && !bscWalletLoading && <button type="button" onClick={()=>void loadBscWallet()} className="text-xs font-bold text-cyan-300 underline">Retry wallet check</button>}
+                        </div>
+                        {[1,2].map(n=><div key={n} className="mt-3 rounded-lg border border-slate-600 bg-slate-900/80 p-2.5">
+                          <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-white">Airdrop {n}</span><span className="text-sm font-black text-yellow-300">100 APXN</span></div>
+                          <button type="button" disabled className="mt-2 w-full cursor-not-allowed rounded-lg border border-slate-600 bg-slate-800 py-2 text-[10px] font-bold text-slate-300">🔒 CLAIM · Q2 2027</button>
+                        </div>)}
+                        <p className="mt-3 text-[10px] leading-relaxed text-slate-300">Both claims are planned for April–June 2027, subject to the official roadmap and eligibility rules. Exact dates will be announced. Claims are not open. No tokens are credited or transferred.</p>
+                      </div>}
+        </CompactProfile> :
+
         <div
           className="fixed inset-0 z-[240] overflow-y-auto text-white"
           style={{

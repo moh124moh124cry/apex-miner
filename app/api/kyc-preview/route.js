@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 import { validateTelegramInitData } from '../../../lib/telegram-auth';
@@ -16,7 +17,15 @@ export async function POST(req){
    const {data:hasBadge,error:badgeError}=await supabaseAdmin.rpc('apex_has_early_access_badge',{p_telegram_id:id});
    if(badgeError)return reply({error:'Preview badge status unavailable'},503);
    // Preview reflects the existing badge speed label; this is not a real mining entitlement.
-   return reply({...data,previewBadgeRate:hasBadge===true?0.005:0});
+   const preview = {...data,previewBadgeRate:hasBadge===true?0.005:0};
+   // Only the identity from signed initData and an existing test membership qualify.
+   delete preview.compactProfile;
+   if (data.eligible === true && data.test === true && data.completedAt &&
+       createHash('sha256').update('wallet-preview-v1:' + id).digest('hex') ===
+       'fc5131bb03cbb444e0cc5aae4d3c243d8db64c6abdf1868ba98e53f19e62aa2b') {
+     preview.compactProfile = true;
+   }
+   return reply(preview);
  }
  return reply(data);
  }catch{return reply({error:'Preview unavailable'},500)}
