@@ -1,16 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 const logo = '/logo2.png';
 const money = value => value.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
 
 export default function CompactProfile({
-  apText:t, firstName, kycMiningBalance, kycVP, kycLevel, badge, close, toggleInfo,
-  showAirdropClaim, children, savedBscWallet:address, walletVerified, bscWalletInput,
+  apText:t, firstName, kycMiningBalance, kycVP, kycLevel, badge, close, kycTest,
+  potential, reserved, savedBscWallet:address, walletVerified, bscWalletInput,
   setBscWalletInput, bscWalletLoading:busy, bscWalletLoaded:loaded, bscWalletCanEdit,
   bscWalletNextEditDate, bscWalletMessage, saveBscWallet, loadBscWallet,
 }) {
+  const info = useRef(null);
+  const reservedOnly = !badge && reserved;
+  // The existing first-drop reservation is 100 APXN. It never stacks with the badge potential.
+  const amount = reservedOnly ? 100 : badge && Number.isFinite(potential) && potential > 0 ? potential : 0;
   const [editing,setEditing] = useState(false);
   const [copyStatus,setCopyStatus] = useState('');
   useEffect(()=>{setEditing(false);setCopyStatus('')},[address,bscWalletCanEdit]);
@@ -22,20 +26,20 @@ export default function CompactProfile({
       setCopyStatus(t('Copy failed'));
     }
   }
-  return <div id="apxn-compact" role="dialog" aria-modal="true" aria-label={t('APXN PROFILE')}
-    onKeyDown={e=>{if(e.key==='Escape')close()}}>
+  return <div id="apxn-compact" role="dialog" aria-modal="true" aria-label={t('APXN Wallet').toUpperCase()}
+    onKeyDown={e=>{if(e.key==='Escape' && !info.current?.open)close()}}>
     <style>{css}</style>
     <div className="cp-body">
       <header className="cp-row">
-        <button autoFocus onClick={close} aria-label={t('Close APXN Profile')}>←</button>
-        <img src={logo} alt="" width="32"/><strong>{t('APXN PROFILE')}</strong>
+        <button autoFocus onClick={close} aria-label={t('Close')}>←</button>
+        <img src={logo} alt="" width="32"/><strong>{t('APXN Wallet').toUpperCase()}</strong>
         <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14q0 2 2 2h15V7"/><path d="M21 12h-5v4h5z"/></svg>
       </header>
       <section className="cp-row cp-member">
         <img src={logo} alt="APXN" style={{width:'21%'}}/>
         <div style={{flex:1,borderInlineStart:'1px solid #758abc',paddingInlineStart:10}}>
           <div className="cp-row"><strong style={{flex:1,fontSize:20}}>{firstName && firstName!=='Unknown'?firstName:'APXN'}</strong>
-            <b className="cp-tag">TEST MODE</b></div>
+            {kycTest && <b className="cp-tag">TEST MODE</b>}</div>
           <b style={{color:'#c5cff4'}}>APXN MEMBER</b>
           {badge && <div className="cp-row" style={{color:'#83ff6a',fontWeight:800}}>
             <img src="https://apxn.network/apxn-early-access-badge.png" width="30" alt=""/>EARLY ACCESS</div>}
@@ -46,7 +50,7 @@ export default function CompactProfile({
         </div>
       </section>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-        {[[kycMiningBalance,'TEST MINING BALANCE','⛏'],[kycVP,'VERIFIED POINTS','✅']].map(([value,label,icon],i)=>
+        {[[kycMiningBalance,kycTest?'TEST MINING BALANCE':'MINING BALANCE','⛏'],[kycVP,'VERIFIED POINTS','✅']].map(([value,label,icon],i)=>
           <section key={label} style={{borderColor:i?'#bc7aff':'#22c2ff',background:i?'linear-gradient(135deg,#301955,#0a1333)':'linear-gradient(135deg,#072958,#07132c)'}}>
             <div className="cp-row" style={{fontWeight:800,color:'#d3ddff',letterSpacing:0.6}}><span aria-hidden="true" style={{fontSize:22}}>{icon}</span>{t(label)}</div>
             <strong dir="ltr" className="cp-num" style={money(value).length>10?{fontSize:17}:undefined}>{money(value)}</strong>
@@ -56,24 +60,28 @@ export default function CompactProfile({
       <section aria-label={t('Levels based on verified APXN Points')} dir="ltr" className="cp-levels">
         {[1,2,3,4,5,6,7].map(n=><b key={n} aria-current={n===kycLevel?'step':undefined}>L{n}</b>)}
       </section>
-      {badge && <>
+      {amount > 0 && <>
         <section style={{borderColor:'#ffcf49'}}>
           <div className="cp-row">
             <span style={{fontSize:32}} aria-hidden="true">🪂</span>
-            <div style={{flex:1}}><b>{t('Potential Airdrop')}</b>
-              <strong className="cp-num" style={{color:'#ffda46'}}>200 APXN</strong>
-              <button className="cp-info" aria-label={t('Claim details')} aria-expanded={showAirdropClaim} onClick={toggleInfo}>
-                {t('Eligibility required · Claims closed')} {showAirdropClaim?'▴':'▾'}
-              </button>
+            <div style={{flex:1}}><b>{t(reservedOnly?'AIRDROP 1 · RESERVED':'Potential Airdrop')}</b>
+              <strong className="cp-num" style={{color:'#ffda46'}}>{amount.toLocaleString('en-US')} APXN</strong>
+              <span className="cp-info">{t('Eligibility required · Claims closed')}</span>
             </div>
-            <button disabled>{t('CLAIM')}</button>
+            <button type="button" aria-haspopup="dialog" onClick={()=>info.current?.showModal()}>{t('CLAIM')}</button>
           </div>
-
-          {showAirdropClaim && <p>{t('Illustrative target only. Airdrop subject to eligibility; listing, price and value are not guaranteed. No tokens credited until claims open.')}</p>}
-          {children}
+          <dialog ref={info} aria-labelledby="apxn-claim-title">
+            <strong id="apxn-claim-title">APXN Airdrop</strong>
+            <p>APXN Airdrop claims are planned for Q2 2027, in accordance with the official Roadmap and Whitepaper. Exact dates and eligibility requirements will be announced. Claims are not open yet.</p>
+            <div className="cp-row">
+              <a href="https://apxn.network/#roadmap" target="_blank" rel="noopener noreferrer">Roadmap</a>
+              <a href="https://apxn.network/#token" target="_blank" rel="noopener noreferrer">Whitepaper</a>
+              <button type="button" onClick={()=>info.current?.close()}>{t('Close')}</button>
+            </div>
+          </dialog>
         </section>
         <section style={{fontSize:11,padding:8,textAlign:'center'}}>
-          {t('Listing target')} <b style={{color:'#ffdd59'}}>$0.30 / APXN</b> · {t('Illustrative value')} <b style={{color:'#ffdd59'}}>$60 USD</b>
+          {t('Listing target')} <b style={{color:'#ffdd59'}}>$0.30 / APXN</b> · {t('Illustrative value')} <b style={{color:'#ffdd59'}}>${(amount*0.30).toLocaleString('en-US',{maximumFractionDigits:2})} USD</b>
           <p>{t('Not guaranteed · No tokens credited')}</p>
         </section>
       </>}
@@ -134,8 +142,13 @@ const css = `
 #apxn-compact section>div>button,#apxn-compact form button{padding:7px 11px;background:#512394;border:1px solid #9764ef;border-radius:11px;font-weight:bold}
 #apxn-compact button:disabled{background:#363853;color:#d6d9ed;border-color:#676886;cursor:default}
 #apxn-compact .cp-copy,#apxn-compact header button{font-size:22px}
-#apxn-compact .cp-info{color:#a6daff;font-size:11px;text-align:start;margin:-3px 0 -6px}
+#apxn-compact .cp-info{color:#a6daff;display:block;font-size:11px;text-align:start}
 #apxn-compact p{margin-top:4px;color:#ccdaf7}
+#apxn-compact dialog{margin:auto;width:min(90vw,360px);padding:18px;border:1px solid #7797ec;border-radius:16px;color:white;background:#0c173a;font-size:14px;line-height:1.55}
+#apxn-compact dialog::backdrop{background:#020617cc}
+#apxn-compact dialog .cp-row{justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+#apxn-compact dialog a{color:#89dfff;text-decoration:underline;padding-block:12px}
+#apxn-compact dialog button{padding:0 14px;border-radius:10px;background:#5730b1}
 #apxn-compact summary{cursor:pointer;font-weight:bold;font-size:14px;padding:13px}
 #apxn-compact details{padding:0 9px 5px}
 #apxn-compact input{display:block;width:100%;font-size:16px;border:1px solid #7797ec;background:#060e25;color:white;border-radius:9px;padding:10px;margin:6px 0}
