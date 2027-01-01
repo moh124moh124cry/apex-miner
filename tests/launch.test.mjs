@@ -36,8 +36,8 @@ test('one 150-slot batch per 72h, seven days from acceptance',()=>{
 let rpc;
 const hooks=registerHooks({
   resolve(name,ctx,next) {
-    if(name==='./supabase-admin') return {url:'data:text/javascript,export const supabaseAdmin=globalThis.mockStarsDb',shortCircuit:true};
-    if(name.endsWith('/lib/kyc-stars')) return next(name+'.js',ctx);
+    if(name.endsWith('/supabase-admin')) return {url:'data:text/javascript,export const supabaseAdmin=globalThis.mockStarsDb',shortCircuit:true};
+    if(name.endsWith('/lib/kyc-stars')||name.endsWith('/lib/badge-stars')) return next(name+'.js',ctx);
     if(name.endsWith('/lib/telegram-auth')) return {url:'data:text/javascript,export const validateTelegramInitData=()=>({user:{id:123}})',shortCircuit:true};
     if(name==='next/server') return {url:'data:text/javascript,export const NextResponse=Response',shortCircuit:true};
     return next(name,ctx);
@@ -47,6 +47,7 @@ globalThis.mockStarsDb={rpc:(name,args)=>({abortSignal:async()=>({data:await rpc
 const {handleKycStarsPayment:kyc}=await import('../lib/kyc-stars.js');
 const {handleBadgePayment:badge}=await import('../lib/badge-stars.js');
 const {POST}=await import('../app/api/stars/kyc/invoice/route.js');
+const {POST:shop}=await import('../app/api/apxn-december-badge/route.js');
 hooks.deregister();
 delete globalThis.mockStarsDb;
 const payload=(kind,id)=>({currency:'XTR',total_amount:kind==='badge'?300:20,invoice_payload:'apxn'+kind+':'+id+':'+'a'.repeat(32)});
@@ -150,4 +151,34 @@ test('offline invoice requests use one XTR price and exact payload for each flow
     assert.equal(body.provider_token,'');
     assert.deepEqual(body.prices.map(p=>p.amount),[expected.total_amount]);
   }
+});
+
+test('badge invoice binds server cost and missing stages before a single 300 XTR invoice',async t=>{
+  const plan={enough:true,completed:false,cost:5000,missing:[1,5,6,9,12]};
+  const issue=body=>shop({json:async()=>({initData:'mock',action:'invoice',bundleVersion:1,plan,...body})});
+  const token=process.env.BOT_TOKEN;
+  t.after(()=>{if(token===undefined)delete process.env.BOT_TOKEN;else process.env.BOT_TOKEN=token;});
+  process.env.BOT_TOKEN='fixture';
+  let invoices=0;
+  t.mock.method(globalThis,'fetch',async (_,options)=>{
+    invoices++;
+    const invoice=JSON.parse(options.body);
+    assert.equal(invoice.currency,'XTR');
+    assert.deepEqual(invoice.prices.map(x=>x.amount),[300]);
+    return Response.json({ok:true,result:'https://t.me/$mock'});
+  });
+  rpc=async(op,args)=>{
+    assert.equal(op,'bundle_order');
+    assert.equal(args.p_id,'123');
+    return {ok:true,plan};
+  };
+  assert.equal((await issue({bundleVersion:0})).status,409);
+  assert.equal((await issue({plan:{...plan,cost:0}})).status,409);
+  assert.equal((await issue({plan:{...plan,missing:[1,5]}})).status,409);
+  assert.equal(invoices,0);
+  assert.equal((await issue({})).status,200);
+  assert.equal(invoices,1);
+  rpc=async()=>({ok:false,code:'BUNDLE_UNAVAILABLE'});
+  assert.equal((await issue({})).status,409);
+  assert.equal(invoices,1);
 });

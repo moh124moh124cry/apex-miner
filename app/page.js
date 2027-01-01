@@ -5898,7 +5898,7 @@ export default function Home() {
                         onClick={() => { if(kycTest && index>0 && kycCompleted && !window.confirm("Simulate payment of "+kycCharge(stageId)+" Stars?")) return; void kycAction("stage", stageId); }}
                         className={`mt-3 w-full py-2 rounded-lg text-xs font-bold border ${done ? "bg-green-900 text-green-200 border-green-600" : enabled ? "bg-blue-600 text-white border-blue-400" : "bg-slate-800 text-gray-400 border-slate-700 cursor-not-allowed"}`}
                       >
-                        {done && index===0 ? "✓ Done" : <>{index>0 && kycEligible ? kycCharge(stageId) : item.price} {apText(level.currency)}{kycTest && index>0 ? " (test)" : ""}</>}
+                        {done && index>0 && !kycTest && !enabled && kycPreview?.badgeIncluded?.includes(stageId) ? "✓ Included with badge" : done && index===0 ? "✓ Done" : <>{index>0 && kycEligible ? kycCharge(stageId) : item.price} {apText(level.currency)}{kycTest && index>0 ? " (test)" : ""}</>}
                       </button>
                     </div>
                   </div>
