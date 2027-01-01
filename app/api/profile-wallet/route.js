@@ -1,3 +1,4 @@
+import { recordWeekSession } from '../../../lib/week-session';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 import { validateTelegramInitData } from '../../../lib/telegram-auth';
@@ -93,7 +94,10 @@ export async function POST(request) {
       saved.wallet_verified = true;
     }
 
-    if (action === 'load') return reply(walletResult(saved));
+    if (action === 'load') {
+      await recordWeekSession(telegram, true);
+      return reply(walletResult(saved));
+    }
 
     const address = String(body?.address || '').trim();
     if (!BSC_ADDRESS.test(address) || ZERO_ADDRESS.test(address)) {

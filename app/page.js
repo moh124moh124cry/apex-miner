@@ -1,5 +1,6 @@
 "use client";
 
+import WeeklyPoints from "./components/WeeklyPoints";
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
 import CompactProfile from './components/CompactProfile';
@@ -861,7 +862,7 @@ function useAPXNAmbassador(userId, isDataLoaded, onBalance) {
 }
 
 export default function Home() {
-  useAPXNLanguage();
+  const weekLanguage = useAPXNLanguage();
   const [balance, setBalance] = useState(0);
   const [isDataLoaded, setIsDataLoaded] = useState(false);
   const [miningDelta, setMiningDelta] = useState(0);
@@ -952,7 +953,8 @@ export default function Home() {
       setKycPreview(data); setKycClock(t);
       const conversionChanged = data.completedAt && (
         data.completedAt !== kycPreview?.completedAt ||
-        data.convertedPoints !== kycPreview?.convertedPoints
+        data.convertedPoints !== kycPreview?.convertedPoints ||
+        (data.weekly?.due && data.weekly.due !== kycPreview?.weekly?.due)
       );
       if (data.test === false && (action === 'stage' || conversionChanged) &&
           data.miningBalance != null && Number.isFinite(Number(data.miningBalance))) {
@@ -1069,7 +1071,7 @@ export default function Home() {
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('focus',refresh);
     return()=>{clearTimeout(opening);clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
-  },[kycEligible,isDataLoaded,userId,activeTab,kycPreview?.completedAt,kycPreview?.convertedPoints]);
+  },[kycEligible,isDataLoaded,userId,activeTab,kycPreview?.completedAt,kycPreview?.convertedPoints,kycPreview?.weekly?.due]);
   useEffect(()=>{if(kycPreview?.badgeActive===false){setShowAirdropClaim(false);setHasEarlyAccessBadge(false);}},[kycPreview?.badgeActive]);
   const [firstName, setFirstName] = useState('');
   const [showAmbassador, setShowAmbassador] = useState(false);
@@ -5803,6 +5805,7 @@ export default function Home() {
     {kycActive && <><p className="my-3 font-mono text-center">{Math.floor(kycSeconds/86400)}d {Math.floor(kycSeconds%86400/3600)}h {Math.floor(kycSeconds%3600/60)}m {kycSeconds%60}s</p><p>{kycTest?"Test balance":"Mining balance"}: {kycFmt(kycMiningBalance)} {kycTest && <>· Simulated Stars: {kycPreview.simulatedStars}</>}</p></>}
     {kycPreview.acceptedAt && !kycActive && !kycCompleted && <p>Invitation expired.</p>}
     {kycCompleted && <div className="my-4 text-center text-green-300"><h3 className="font-bold">Congratulations! You have successfully completed KYC Membership &amp; Loyalty.</h3><p>{kycPreview.badgeActive?'Premium Partner':'Partner'}</p><p>+20,000 Verified Points</p><p>{kycPreview.conversionPercent != null && `${kycPreview.conversionPercent}% `}{kycTest ? 'simulated conversion' : 'converted'}: {kycFmt(kycPreview.convertedPoints)}</p><p>{apText('APXN Level')}: L{kycLevel}</p><p>{kycTest?"Test verified balance":"Verified balance"}: {kycFmt(kycVP)}</p><p>{kycTest?"Test mining balance":"Mining balance"}: {kycFmt(kycMiningBalance)}</p><button onClick={handleOpenProfile} className="mt-3 w-full rounded-lg bg-violet-600 p-2 font-bold text-white">APXN Profile</button></div>}
+    {kycCompleted && !kycTest && kycPreview.weekly && <WeeklyPoints language={weekLanguage} week={kycPreview.weekly} badge={kycPreview.badgeActive} />}
     {kycCompleted && <div className="mt-3 rounded-lg border border-green-500/40 bg-green-950/30 p-3">
       <h3 className="font-bold text-green-300">KYC Speed {kycTest?"· TEST MODE":""}</h3>
       <p className="text-lg font-bold">+{kycSpeedActive ? kycSpeedRates[kycSpeedStage-1].toFixed(3) : "0.000"} APXN/s</p>

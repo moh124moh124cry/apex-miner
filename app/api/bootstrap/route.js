@@ -1,3 +1,4 @@
+import { recordWeekSession } from '../../../lib/week-session';
 import { NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
@@ -337,6 +338,7 @@ export async function POST(request) {
       }
     }
 
+    await recordWeekSession(telegram);
     return response({
       success: true,
       exists: true,

@@ -71,15 +71,26 @@ with sync_playwright() as p:
     genesis.click()
     page.wait_for_function('window.invoiceCount===1')
     assert genesis.is_disabled() and orders==[{'stage':12,'initData':'fixture','quotedStars':80}]
-    state.update(completedAt=iso(0),convertedPoints=32000,verifiedPoints=52000,miningBalance=48000,
+    state.update(completedAt=iso(0),weekly={'days':7,'due':iso(7)},convertedPoints=32000,verifiedPoints=52000,miningBalance=48000,
                  speedStage=12,speedUntil=iso(30),firstSpeedEndsAt=iso(30),stages=[1,2,5,6,9,12],quotes={},conversionPercent=40)
     page.evaluate("window.mockInvoice('paid')")
     visible('Congratulations! You have successfully completed KYC Membership & Loyalty.')
     assert genesis.is_disabled()
     visible('40% converted: 32,000')
     visible('APXN Level: L2')
+    visible('✓ 7/7')
+    panel=page.locator('section').filter(has_text='Every 7 days, remaining mining points').last
+    assert panel.locator('td').all_text_contents()==['','30%','15%','15%','5%']
+    for width in (320,360,390,430):
+        page.set_viewport_size({'width':width,'height':740})
+        assert panel.evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+    state.update(weekly={'days':0,'due':iso(14)},miningBalance=40800,verifiedPoints=59200)
+    refresh()
+    visible('✓ 0/7')
+    visible('40% converted: 32,000')
+    visible('APXN Level: L2')
     tab('mine')
-    page.wait_for_function("document.querySelector('[data-apxn-devnet]').parentNode.nextElementSibling.querySelector('h2').innerText.includes('48000.0000')")
+    page.wait_for_function("document.querySelector('[data-apxn-devnet]').parentNode.nextElementSibling.querySelector('h2').innerText.includes('40800.0000')")
     tab('boosts')
     for points,level in [(20000,1),(50000,2),(100000,3),(150000,4),(250000,5),(350000,6),(500000,6),(500001,7)]:
         state.update(verifiedPoints=points,conversionPercent=50,badgeActive=True,convertedPoints=40000)
