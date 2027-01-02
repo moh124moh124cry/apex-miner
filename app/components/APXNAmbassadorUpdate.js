@@ -78,7 +78,7 @@ export function useAPXNCombinedAmbassador(userId, isDataLoaded, onBalance) {
   const photoSessionEnd = Date.parse(photo?.sessionEnd || '');
   const photoPending = photo?.active && Number.isFinite(photoLastClaim) && Number.isFinite(photoSessionEnd)
     ? (photo.periods || []).reduce((sum,p) => sum + Math.max(0, Math.min(clock,photoSessionEnd,Date.parse(p.end))-Math.max(photoLastClaim,Date.parse(p.start)))*0.000002,0) : 0;
-  return {status, busy, message, photoMessage, active, photoActive, pending: pending + photoPending, totalRate: (active ? 0.003 : 0) + (photoActive ? 0.002 : 0), load};
+  return {clock, status, busy, message, photoMessage, active, photoActive, pending: pending + photoPending, totalRate: (active ? 0.003 : 0) + (photoActive ? 0.002 : 0), load};
 }
 
 export default function APXNAmbassadorUpdate({ ambassador, isDataLoaded }) {

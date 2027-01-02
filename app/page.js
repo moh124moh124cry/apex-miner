@@ -1,5 +1,6 @@
 "use client";
 
+import { pendingExtras } from '../lib/mining-display.mjs';
 import WeeklyPoints from "./components/WeeklyPoints";
 import { apText, apFormat, useAPXNLanguage } from "./i18n/client";
 
@@ -884,6 +885,7 @@ export default function Home() {
   const [kycClockOffset, setKycClockOffset] = useState(0);
   const kycRequestSeq = useRef(0);
   const kycActionInFlight = useRef(false);
+  const refreshAfterAction = useRef(false);
   const kycEligible = !!kycPreview?.eligible;
   const kycTest = kycPreview?.test === true;
   const kycCompleted = kycEligible && !!kycPreview?.completedAt;
@@ -962,7 +964,14 @@ export default function Home() {
       }
       if (data.serverNow) setKycClockOffset(Date.parse(data.serverNow)-t);
     } catch(e) { if(seq===kycRequestSeq.current) setKycError(e.message); }
-    finally { kycActionInFlight.current=false; if(seq===kycRequestSeq.current) setKycBusy(false); }
+    finally {
+      kycActionInFlight.current=false;
+      if(seq===kycRequestSeq.current) setKycBusy(false);
+      if (refreshAfterAction.current) {
+        refreshAfterAction.current = false;
+        void kycAction();
+      }
+    }
   };
   useEffect(() => {
     if ((activeTab !== 'boosts' && activeTab !== 'mine' && !showProfile) || !kycPreview?.acceptedAt) return;
@@ -1058,7 +1067,16 @@ export default function Home() {
   const [dbMiningRate, setDbMiningRate] = useState(0.00025);
   const [totalMiningRate, setTotalMiningRate] = useState(0.00025);
 
+  function refreshMiningDisplay() {
+    if (kycActionInFlight.current) refreshAfterAction.current = true;
+    else void kycAction();
+  }
   const [userId, setUserId] = useState(null);
+  useEffect(() => {
+    if (!isDataLoaded || !userId || userId === 'test_user') return;
+    window.addEventListener('apxn-badge-change', refreshMiningDisplay);
+    return () => window.removeEventListener('apxn-badge-change', refreshMiningDisplay);
+  }, [isDataLoaded, userId, kycTest]);
   useEffect(() => {
     if (isDataLoaded && userId && userId !== 'test_user' && (activeTab === 'mine' || activeTab === 'boosts' || activeTab === 'friends' || showProfile)) void kycAction();
   },[isDataLoaded,userId,activeTab,showProfile]);
@@ -3752,6 +3770,7 @@ export default function Home() {
 
       setMiningDelta(0);
       void ambassador.load();
+      refreshMiningDisplay();
 
       const returnedMiningSessionEndsAt =
         data.miningSessionEndsAt ||
@@ -5375,7 +5394,7 @@ export default function Home() {
 
           <div className="mt-8 text-center">
              <h3 className="text-5xl font-black text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)] tabular-nums">
-               +{(miningDelta + ambassador.pending).toFixed(4)}
+               +{(miningDelta + ambassador.pending + pendingExtras(kycPreview?.miningDisplay, miningSessionEndsAt, ambassador.clock + kycClockOffset)).toFixed(4)}
              </h3>
              <div className={`mt-2 text-[11px] font-bold ${
                isMiningPaused && !isStarsBoostActive
