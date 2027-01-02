@@ -1,3 +1,4 @@
+import { refreshStatsUsername } from '../../../lib/stats-username.mjs';
 import { recordWeekSession } from '../../../lib/week-session';
 import { NextResponse } from 'next/server';
 import { env } from 'cloudflare:workers';
@@ -338,7 +339,10 @@ export async function POST(request) {
       }
     }
 
-    await recordWeekSession(telegram);
+    const [resolvedUsername] = await Promise.all([
+      refreshStatsUsername(supabaseAdmin, telegram, user.username),
+      recordWeekSession(telegram),
+    ]);
     return response({
       success: true,
       exists: true,
@@ -368,7 +372,7 @@ export async function POST(request) {
           user.first_name || '',
 
         username:
-          user.username || '',
+          resolvedUsername || '',
 
         balance:
           Number(

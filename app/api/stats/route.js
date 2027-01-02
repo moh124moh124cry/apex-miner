@@ -25,7 +25,7 @@ const ERROR_HEADERS = {
 function normalizeUsername(value) {
   const username = String(value || '')
     .trim()
-    .replace(/^@+/, '');
+    .replace(/^@/, '').trim();
 
   if (!username) {
     return '';
@@ -68,14 +68,13 @@ async function searchUserByUsername(rawUsername) {
 
   const usernamePattern = escapeIlike(username);
 
-  const { data: user, error: userError } = await supabaseAdmin
+  const { data: matches, error: userError } = await supabaseAdmin
     .from('users')
     .select(
       'telegram_id, username, country, balance, created_at'
     )
     .ilike('username', usernamePattern)
-    .limit(1)
-    .maybeSingle();
+    .limit(2);
 
   if (userError) {
     console.error(
@@ -86,7 +85,10 @@ async function searchUserByUsername(rawUsername) {
     throw userError;
   }
 
-  if (!user) {
+  // A recycled Telegram handle may still be present on a previous account.
+  // Do not pick a row arbitrarily or expose whether the handle is ambiguous.
+  const user = matches?.length === 1 ? matches[0] : null;
+  if (user?.username?.toLowerCase() !== username.toLowerCase()) {
     return {
       status: 404,
       body: {

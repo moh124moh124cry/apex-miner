@@ -2,7 +2,7 @@
 import { apText, apFormat, useAPXNLanguage } from "../i18n/client";
 
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 export default function Stats() {
   useAPXNLanguage();
@@ -10,6 +10,7 @@ export default function Stats() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
 
+  const lookupVersion = useRef(0);
   const [username, setUsername] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
@@ -113,12 +114,13 @@ export default function Stats() {
   const cleanUsername = (value) => {
     return String(value || '')
       .trim()
-      .replace(/^@+/, '');
+      .replace(/^@/, '').trim();
   };
 
   async function searchUser(event) {
     event?.preventDefault();
 
+    const version = ++lookupVersion.current;
     const query = cleanUsername(username);
 
     setSearchError('');
@@ -156,8 +158,9 @@ export default function Stats() {
         data = null;
       }
 
+      if (version !== lookupVersion.current) return;
       if (response.status === 404) {
-        setSearchError('Telegram user not found in APXN.');
+        setSearchError('No unique match. Check the full username, including underscores. If registered, the account owner can reopen APXN in Telegram to sync their username. Then try again.');
         return;
       }
 
@@ -172,19 +175,18 @@ export default function Stats() {
       }
 
       setUserResult(data.user);
-    } catch (error) {
-      console.error(
-        'User search error:',
-        error instanceof Error ? error.message : 'Unknown error'
-      );
+    } catch {
+      if (version !== lookupVersion.current) return;
 
       setSearchError('Connection error. Please try again.');
     } finally {
-      setSearching(false);
+      if (version === lookupVersion.current) setSearching(false);
     }
   }
 
   function clearSearch() {
+    lookupVersion.current++;
+    setSearching(false);
     setUsername('');
     setUserResult(null);
     setSearchError('');
@@ -221,9 +223,13 @@ export default function Stats() {
                 type="text"
                 value={username}
                 onChange={(event) => {
-                  setUsername(event.target.value);
+                  lookupVersion.current++;
+                  setSearching(false);
+                  setUserResult(null);
+                  setUsername(event.target.value.replace(/^\s*@/, ''));
                   setSearchError('');
                 }}
+                aria-label={apText("Telegram username")}
                 placeholder={apText("telegram_username")}
                 autoComplete="off"
                 autoCapitalize="none"
@@ -242,7 +248,7 @@ export default function Stats() {
           </form>
 
           {searchError ? (
-            <div className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <div role="status" className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
               {apText(searchError)}
             </div>
           ) : null}
